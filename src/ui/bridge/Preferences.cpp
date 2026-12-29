@@ -1124,7 +1124,7 @@ QString QmlPlayerBridge::screenshotDirectory() const {
     const QString chosen = impl_->prefString("screenshotDir");
     if (!chosen.isEmpty()) return chosen;
     const QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
-    return QDir(pictures.isEmpty() ? QDir::homePath() : pictures).filePath(QStringLiteral("Veyra"));
+    return QDir(pictures.isEmpty() ? QDir::homePath() : pictures).filePath(QString::fromLatin1(identity::displayName));
 }
 QString QmlPlayerBridge::hdrScreenshotMode() const {
     const QString mode = impl_->prefString("hdrScreenshotMode");

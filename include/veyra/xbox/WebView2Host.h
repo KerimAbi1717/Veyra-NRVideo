@@ -80,7 +80,7 @@ public:
     WebView2Host& operator=(const WebView2Host&) = delete;
 
     // Spawns the STA thread, creates the environment (user data under
-    // %LOCALAPPDATA%\Veyra\xbox-webview2), the invisible controller and loads
+    // %LOCALAPPDATA%\GTA 6 Capture Card\xbox-webview2), the invisible controller and loads
     // the embedded player page. Blocks until the page reports 'ready' or the
     // timeout expires; false means the runtime/page is unusable (see log).
     bool start(HWND parentWindow, WebView2HostCallbacks callbacks,

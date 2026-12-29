@@ -1,5 +1,6 @@
 #include "veyra/ui/UiLanguage.h"
 #include "veyra/Log.h"
+#include "veyra/base/AppIdentity.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -51,6 +52,22 @@ std::unique_ptr<CatalogTranslator> active;
 QString currentCode = QStringLiteral("zh-CN");
 QHash<QString, QString> cache;
 
+// The catalog keeps upstream's keys and wording; this build shows its own name.
+// Upstream's name stays where it is a fact: the installed camera device, the file
+// formats, the author's own words, and messages about another copy that holds the
+// capture card (any Veyra build can).
+QString branded(const QString& source, const QString& translation) {
+    static const QStringList keep{
+        QStringLiteral("Veyra Virtual Camera"), QStringLiteral("虚拟摄像机"), QStringLiteral("Veyra 预设"),
+        QStringLiteral("Veyra 颜色预设"), QStringLiteral("另一个 Veyra"), QStringLiteral("另一个Veyra"),
+        QStringLiteral("我是 Veyra 的开发者"), QStringLiteral("Veyra 目前由我一人开发"), QStringLiteral("Veyra 开源免费"),
+        QStringLiteral("开发和测试设备的开销")};
+    if (!translation.contains(QLatin1String("Veyra"))) return translation;
+    for (const auto& part : keep) if (source.contains(part)) return translation;
+    static const QRegularExpression name(QStringLiteral("Veyra(?!-NRVideo)"));
+    return QString(translation).replace(name, QString::fromLatin1(identity::displayName));
+}
+
 bool hasHan(const QString& s) {
     for (const QChar c : s) if (c.unicode() >= 0x3400 && c.unicode() <= 0x9fff) return true;
     return false;
@@ -90,7 +107,7 @@ std::unique_ptr<CatalogTranslator> load(const QString& code) {
     for (const auto value : doc.object().value(QStringLiteral("entries")).toArray()) {
         const auto e = value.toObject();
         const QString source = e.value(QStringLiteral("zh")).toString();
-        const QString translated = e.value(code).toString();
+        const QString translated = branded(source, e.value(code).toString());
         if (source.isEmpty() || translated.isEmpty()) continue;
         const QString context = e.value(QStringLiteral("ctx")).toString();
         if (!context.isEmpty()) { t->exact.insert(source + QChar(0x4) + context, translated); continue; }

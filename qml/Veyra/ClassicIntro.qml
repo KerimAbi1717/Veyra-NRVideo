@@ -214,7 +214,7 @@ Item {
         visible: opacity > 0.01
     }
 
-    // Soft restrained radial bloom behind the gamepad (settled on impact)
+    // Soft restrained radial bloom behind the logo (settled on impact)
     Image {
         readonly property real bloom: outCubic(at(intro.landAt - 20, intro.landAt + 280))
         readonly property real settle: intro.mix(0.54, 0.0, intro.glide)
@@ -243,7 +243,7 @@ Item {
         visible: opacity > 0.01
     }
 
-    // Architectural wireframe lock-in before the solid gamepad slams down
+    // Architectural wireframe lock-in before the solid logo slams down
     Image {
         readonly property real p: intro.outCubic(intro.at(160, 460))
         readonly property real fadeOutOutline: 1 - intro.at(intro.landAt - 40, intro.landAt + 60)
@@ -259,7 +259,7 @@ Item {
         visible: opacity > 0.01
     }
 
-    // Solid classic pixel gamepad (glides pixel-for-pixel onto HomePage logoImg)
+    // Solid classic pixel logo (glides pixel-for-pixel onto HomePage logoImg)
     Image {
         x: intro.logoX
         y: intro.logoY
@@ -272,11 +272,11 @@ Item {
         visible: opacity > 0.01
     }
 
-    // "Veyra NR Video" wordmark gliding straight into HomePage's title
+    // The app name: wordmark gliding straight into HomePage's title
     Text {
         x: intro.titleX + (intro.titleTarget.width - width) / 2
         y: intro.titleY
-        text: "Veyra NR Video"
+        text: Theme.appName
         color: "#F3F3F5"
         font.family: Theme.fontUi
         font.pixelSize: Theme.fsH1

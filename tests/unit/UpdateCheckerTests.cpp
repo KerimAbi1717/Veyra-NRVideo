@@ -47,6 +47,17 @@ public:
 class UpdateCheckerTests : public QObject {
     Q_OBJECT
 private slots:
+    void disabledBuildSendsNothing() {
+        Server server;
+        UpdateChecker checker(QStringLiteral("2.0.7"), nullptr, server.endpoint(), 2000, false);
+        QSignalSpy completed(&checker, &UpdateChecker::completed);
+        checker.startAutomaticCheck();
+        checker.check(true);
+        QVERIFY(!checker.enabled() && !checker.checking());
+        QTest::qWait(2700); // past the automatic check's delay
+        QCOMPARE(completed.size(), 0);
+        QCOMPARE(server.requests, 0);
+    }
     void response_data() {
         QTest::addColumn<QString>("local"); QTest::addColumn<QByteArray>("body");
         QTest::addColumn<int>("http"); QTest::addColumn<QString>("result");

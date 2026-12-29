@@ -375,9 +375,9 @@ bool PerfDiagnostics::begin(const QString& root, int seconds, bool quiet) {
     findings_.clear(); scanoutSummary_.clear(); headline_.clear(); zip_.clear(); events_ = {}; marks_ = 0; changeCounts_.clear();
     quiet_ = quiet;
     QDir rootDir(root);
-    QString name = QStringLiteral("Veyra诊断_%1").arg(stamp());
+    QString name = QStringLiteral("GTA 6 Capture Card Diagnose_%1").arg(stamp());
     for (int n = 2; rootDir.exists(name) || QFileInfo::exists(rootDir.filePath(name + QStringLiteral(".zip"))); ++n)
-        name = QStringLiteral("Veyra诊断_%1-%2").arg(stamp()).arg(n);
+        name = QStringLiteral("GTA 6 Capture Card Diagnose_%1-%2").arg(stamp()).arg(n);
     if (!rootDir.mkpath(QStringLiteral("."))) {
         setState(QStringLiteral("failed"), tr("无法创建诊断文件夹：%1").arg(QDir::toNativeSeparators(rootDir.filePath(name))));
         return false;

@@ -1,3 +1,7 @@
+> **GTA 6 Capture Card: private, modified build (since December 2026)**
+>
+> This fork is a personal build based on Veyra 2.2.7 by Likely7, licensed under GPL-3.0. It isn't affiliated with or endorsed by the Veyra project or Rockstar Games. The original is at [Likely7/Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo); the text below is the upstream README.
+
 > [!WARNING]
 > **Veyra 防骗公告 / Download security alert**
 >

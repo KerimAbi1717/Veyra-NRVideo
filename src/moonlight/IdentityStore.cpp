@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "veyra/moonlight/IdentityStore.h"
+#include "veyra/base/AppIdentity.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -56,7 +57,7 @@ std::filesystem::path dataDirectory() {
         throw std::runtime_error("Cannot resolve the user data directory");
     std::filesystem::path result(raw);
     CoTaskMemFree(raw);
-    return result / L"Veyra" / L"moonlight";
+    return result / identity::localDataFolder / L"moonlight";
 }
 
 std::optional<Identity> loadIdentity(const std::filesystem::path& file) {

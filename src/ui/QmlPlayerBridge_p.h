@@ -4,6 +4,7 @@
 #include "veyra/media/FFmpegDeinterlacer.h"
 #include "veyra/remoteplay/GyroToStick.h"
 #include "veyra/ui/QmlPlayerBridge.h"
+#include "veyra/base/AppIdentity.h"
 #include "veyra/ui/CaptureProbe.h"
 #include "StartupFullscreenRequest.h"
 #include "RecordingHudRenderer.h"

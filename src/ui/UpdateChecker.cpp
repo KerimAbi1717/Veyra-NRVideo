@@ -18,9 +18,9 @@ QVersionNumber versionNumber(const QString& text, bool local) {
     return match.hasMatch() ? QVersionNumber::fromString(match.captured(1)) : QVersionNumber{};
 }
 }
-UpdateChecker::UpdateChecker(QString currentVersion, QObject* parent, QUrl endpoint, int timeoutMs)
+UpdateChecker::UpdateChecker(QString currentVersion, QObject* parent, QUrl endpoint, int timeoutMs, bool enabled)
     : QObject(parent), currentVersion_(std::move(currentVersion)), endpoint_(std::move(endpoint)), timeoutMs_(timeoutMs),
-      portable_(currentVersion_) {
+      enabled_(enabled), portable_(enabled ? currentVersion_ : QString{}) {
     connect(this, &UpdateChecker::releaseChanged, &portable_, [this] { portable_.selectRelease(latestVersion_); });
     connect(&portable_, &PortableUpdate::notice, this, &UpdateChecker::notice);
     deadline_.setSingleShot(true);
@@ -36,6 +36,7 @@ UpdateChecker::~UpdateChecker() {
     }
 }
 void UpdateChecker::startAutomaticCheck() {
+    if (!enabled_) return;
     if (currentVersion_.endsWith(QLatin1String("-RadioSub")) || currentVersion_.contains(QLatin1String("-GameSub-"))) return;
     if (automaticScheduled_ || QCoreApplication::arguments().contains(QStringLiteral("--portable-update-probe"))) return;
     automaticScheduled_ = true;
@@ -49,6 +50,7 @@ void UpdateChecker::setDownloadRoute(veyra::portable::DownloadRoute route) {
     portable_.setDownloadRoute(route);
 }
 void UpdateChecker::check(bool manual) {
+    if (!enabled_) return;
     // A private player must not be replaced by an official update without GameSub.
     if (currentVersion_.endsWith(QLatin1String("-RadioSub")) || currentVersion_.contains(QLatin1String("-GameSub-"))) return;
     if (checking()) { manual_ = manual_ || manual; return; }

@@ -187,7 +187,7 @@ const char* prepareUpdate(const fs::path& root, const fs::path& updates) {
 
     if (!checkWindowsAttachment(player, source) || !checkWindowsAttachment(versionDir / workerName, source))
         return "windows-blocked";
-    // Stage updated root launcher (Veyra.exe) if present and verified in the package.
+    // Stage updated root launcher (portable::launcherName) if present and verified in the package.
     const auto newLauncher = packageRoot / launcherName;
     if (plainPath(newLauncher, false) && checkWindowsAttachment(newLauncher, source)) {
         const auto stagedLauncher = updates / stagedLauncherName;
@@ -249,7 +249,7 @@ const char* activateUpdate(const fs::path& root, const fs::path& updates) {
     if (!setInstalledVersions(root, {identifier, state.current})) return "activate-failed";
     DeleteFileW((updates / preparedState).c_str());
     DeleteFileW(manifest.c_str());
-    // Trim update scratch files and self-update root Veyra.exe
+    // Trim update scratch files and self-update the root launcher
     // so legacy 2.2.2 launchers automatically upgrade to the Option A launcher.
     pruneStaleUpdateDirs(root);
     replaceLauncherIfStaged(root);
@@ -273,8 +273,8 @@ int reopenAfterUpdate(const fs::path& root, const fs::path& updates, const QStri
         Sleep(25);
     } while (GetTickCount64() < deadline);
     writeSmallFile(updates / L"result.txt", "restart-failed\n");
-    MessageBoxW(nullptr, L"Veyra 未能自动重启，请再次打开 Veyra。\nVeyra could not restart. Please open Veyra again.",
-                L"Veyra", MB_OK | MB_ICONWARNING);
+    MessageBoxW(nullptr, L"GTA 6 Capture Card 未能自动重启，请再次打开。\nGTA 6 Capture Card could not restart. Please open it again.",
+                veyra::identity::displayNameW, MB_OK | MB_ICONWARNING);
     return 1;
 }
 } // namespace

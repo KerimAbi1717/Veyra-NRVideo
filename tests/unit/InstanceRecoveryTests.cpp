@@ -74,7 +74,7 @@ int wmain(int argc, wchar_t** argv) {
     std::puts("PASS signaled handle confirms exit even if the request raced");
 
     // Pure-C++ SHA-256 profileKey must match BCrypt sha256Hex byte-for-byte
-    // so Veyra.exe stays compatible across in-app updates and rollbacks.
+    // so the launcher stays compatible across in-app updates and rollbacks.
     {
         for (const std::wstring_view sample : {
                 std::wstring_view(L"C:\\Veyra\\user-data-2.0.0"),
@@ -89,7 +89,7 @@ int wmain(int argc, wchar_t** argv) {
             CharLowerBuffW(lower.data(), DWORD(lower.size()));
             const auto expectedHash = veyra::sha256Hex(
                 reinterpret_cast<const uint8_t*>(lower.data()), lower.size() * sizeof(wchar_t));
-            const auto expected = L"Local\\Veyra.Qml.Profile." + std::wstring(expectedHash.begin(), expectedHash.end());
+            const auto expected = L"Local\\GTA6CaptureCard.Profile." + std::wstring(expectedHash.begin(), expectedHash.end());
             const auto actual = profileKey(std::filesystem::path(sample));
             if (actual != expected || actual.empty()) {
                 std::puts("FAIL profileKey SHA-256 mismatch with BCrypt");

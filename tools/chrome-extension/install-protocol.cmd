@@ -8,13 +8,13 @@ if not exist "%EXE%" (
   exit /b 1
 )
 for %%I in ("%EXE%") do set "EXE=%%~fI"
-reg add "HKCU\Software\Classes\veyra" /ve /d "URL:Veyra Protocol" /f >nul
-reg add "HKCU\Software\Classes\veyra" /v "URL Protocol" /d "" /f >nul
-reg add "HKCU\Software\Classes\veyra\shell\open\command" /ve /d "\"%EXE%\" \"%%1\"" /f >nul
+reg add "HKCU\Software\Classes\gta6capture" /ve /d "URL:GTA 6 Capture Card Protocol" /f >nul
+reg add "HKCU\Software\Classes\gta6capture" /v "URL Protocol" /d "" /f >nul
+reg add "HKCU\Software\Classes\gta6capture\shell\open\command" /ve /d "\"%EXE%\" \"%%1\"" /f >nul
 if errorlevel 1 (
-  echo [错误] 注册 veyra:// 协议失败
+  echo [错误] 注册 gta6capture:// 协议失败
   pause
   exit /b 1
 )
-echo 已注册 veyra:// 协议：%EXE%
+echo 已注册 gta6capture:// 协议：%EXE%
 pause

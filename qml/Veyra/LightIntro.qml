@@ -194,7 +194,7 @@ Item {
         visible: opacity > 0.01
     }
 
-    // Deep slate-graphite pixel gamepad gliding seamlessly onto HomePage logoImg
+    // Deep slate-graphite pixel logo gliding seamlessly onto HomePage logoImg
     Image {
         x: intro.logoX
         y: intro.logoY
@@ -207,11 +207,11 @@ Item {
         visible: opacity > 0.01
     }
 
-    // "Veyra NR Video" deep-ink wordmark gliding straight into HomePage's title
+    // The app name: deep-ink wordmark gliding straight into HomePage's title
     Text {
         x: intro.titleX + (intro.titleTarget.width - width) / 2
         y: intro.titleY
-        text: "Veyra NR Video"
+        text: Theme.appName
         color: "#14171F"
         font.family: Theme.fontUi
         font.pixelSize: Theme.fsH1
