@@ -1,18 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "在 Veyra 播放",
+  "name": "在 GTA 6 Capture Card 播放",
   "version": "1.2",
-  "description": "把当前标签页的 B站 / YouTube / Twitch 视频或直接媒体地址一键交给 Veyra 增强播放",
+  "description": "把当前标签页的 B站 / YouTube / Twitch 视频或直接媒体地址一键交给 GTA 6 Capture Card 增强播放",
   "permissions": [
     "activeTab",
     "scripting"
   ],
   "host_permissions": [
-    "http://127.0.0.1:18765/*"
+    "http://127.0.0.1:18775/*"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "在 Veyra 播放",
+    "default_title": "在 GTA 6 Capture Card 播放",
     "default_icon": {
       "16": "icon16.png",
       "48": "icon48.png",

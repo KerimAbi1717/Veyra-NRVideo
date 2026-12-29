@@ -102,7 +102,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         }
     });
     connect(this, &QmlPlayerBridge::preferencesChanged, vrrProfile, &NvidiaVrrProfileController::changed);
-    auto* checker = new UpdateChecker(version(), this);
+    auto* checker = new UpdateChecker(version(), this, portable::releaseApiUrl(), 12000, identity::updateCheckEnabled);
     updates_ = checker;
     connect(checker, &UpdateChecker::notice, this, &QmlPlayerBridge::notice);
     createPerfDiagnostics();

@@ -2,8 +2,8 @@
 #include "veyra-resource.h"
 IDI_VEYRA ICON "veyra.ico"
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
- PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ FILEVERSION @VEYRA_APP_FILEVERSION@
+ PRODUCTVERSION @VEYRA_APP_FILEVERSION@
  FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
  FILEFLAGS 0
  FILEOS VOS_NT_WINDOWS32
@@ -13,14 +13,14 @@ BEGIN
  BEGIN
   BLOCK "040904B0"
   BEGIN
-   VALUE "CompanyName", "Veyra"
+   VALUE "CompanyName", "Private build, based on Veyra by Likely7"
    VALUE "FileDescription", "@VEYRA_RESOURCE_DESCRIPTION@"
-   VALUE "FileVersion", "@VEYRA_DISPLAY_VERSION@"
+   VALUE "FileVersion", "@VEYRA_APP_VERSION_TEXT@"
    VALUE "InternalName", "@VEYRA_RESOURCE_INTERNAL_NAME@"
-   VALUE "ProductName", "Veyra"
-   VALUE "ProductVersion", "@VEYRA_DISPLAY_VERSION@"
+   VALUE "ProductName", "@VEYRA_APP_displayName@"
+   VALUE "ProductVersion", "@VEYRA_APP_VERSION_TEXT@"
    VALUE "OriginalFilename", "@VEYRA_RESOURCE_FILENAME@"
-   VALUE "LegalCopyright", "Veyra contributors. GPL-3.0."
+   VALUE "LegalCopyright", "Copyright (c) 2026 Likely7 and Veyra contributors. Modified build. GPL-3.0."
   END
  END
  BLOCK "VarFileInfo"

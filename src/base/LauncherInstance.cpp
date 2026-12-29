@@ -1,4 +1,5 @@
 #include "veyra/base/InstanceWindow.h"
+#include "veyra/base/AppIdentity.h"
 
 #include "veyra/base/PortableFiles.h"
 #include <array>
@@ -110,7 +111,7 @@ std::wstring profileKey(const std::filesystem::path& profile) {
     auto path = normalized.wstring();
     CharLowerBuffW(path.data(), DWORD(path.size()));
     const auto hash = sha256HexUpper(reinterpret_cast<const uint8_t*>(path.data()), path.size() * sizeof(wchar_t));
-    return hash.empty() ? std::wstring{} : L"Local\\Veyra.Qml.Profile." + std::wstring(hash.begin(), hash.end());
+    return hash.empty() ? std::wstring{} : identity::profileMutexPrefix + std::wstring(hash.begin(), hash.end());
 }
 
 std::wstring launchTarget(std::span<const std::wstring> arguments) {

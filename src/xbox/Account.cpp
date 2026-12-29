@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Sign-in sequence ported from xal-node's Msal class (unknownskl/xal-node, MIT) as used by Greenlight.
 #include "veyra/xbox/Account.h"
+#include "veyra/base/AppIdentity.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -109,7 +110,7 @@ std::filesystem::path dataDirectory() {
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &raw))) throw std::runtime_error("Cannot resolve the user data directory");
     std::filesystem::path result(raw);
     CoTaskMemFree(raw);
-    return result / L"Veyra" / L"xbox";
+    return result / identity::localDataFolder / L"xbox";
 }
 
 std::optional<SavedTokens> loadTokens(const std::filesystem::path& file) {

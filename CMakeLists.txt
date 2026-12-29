@@ -24,6 +24,21 @@ endif()
 # / Win32 bound, so the portable part of the pipeline lives in linux/ instead
 # of growing ifdefs through 100k lines of Windows code. See docs/OBS_FILTER.md.
 # ---------------------------------------------------------------------------
+# Name and version of this private build, for the version resources. The C++ header
+# is the one source; VEYRA_DISPLAY_VERSION stays the upstream version, which caches,
+# presets and the GameSub plug-in compare.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS include/veyra/base/AppIdentity.h)
+foreach(field displayName displayVersion)
+  file(STRINGS include/veyra/base/AppIdentity.h line REGEX "constexpr char ${field}\\[\\]")
+  string(REGEX MATCH "\"([^\"]+)\"" line "${line}")
+  if(NOT line)
+    message(FATAL_ERROR "AppIdentity.h: ${field} not found")
+  endif()
+  set(VEYRA_APP_${field} "${CMAKE_MATCH_1}")
+endforeach()
+string(REPLACE "." "," VEYRA_APP_FILEVERSION "${VEYRA_APP_displayVersion},0,0")
+set(VEYRA_APP_VERSION_TEXT "${VEYRA_APP_displayVersion} (auf Basis von Veyra ${VEYRA_DISPLAY_VERSION})")
+
 if(NOT WIN32)
   add_subdirectory(linux/obs)
   return()
@@ -2541,31 +2556,31 @@ endif()
 
 # Layered child subtitle windows require a modern-Windows compatibility manifest.
 if(TARGET veyra_qml_ui)
-  set(VEYRA_RESOURCE_DESCRIPTION "Veyra Video Player")
+  set(VEYRA_RESOURCE_DESCRIPTION "${VEYRA_APP_displayName}")
   set(VEYRA_RESOURCE_INTERNAL_NAME "veyra_qml_ui")
   set(VEYRA_RESOURCE_FILENAME "veyra_qml_ui.exe")
   configure_file(apps/veyra/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/veyra-qml-version.rc @ONLY)
   target_sources(veyra_qml_ui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/veyra-qml-version.rc)
-  set(VEYRA_RESOURCE_DESCRIPTION "Veyra Launcher")
-  set(VEYRA_RESOURCE_INTERNAL_NAME "Veyra")
-  set(VEYRA_RESOURCE_FILENAME "Veyra.exe")
+  set(VEYRA_RESOURCE_DESCRIPTION "${VEYRA_APP_displayName}")
+  set(VEYRA_RESOURCE_INTERNAL_NAME "gta6_capture_card_launcher")
+  set(VEYRA_RESOURCE_FILENAME "${VEYRA_APP_displayName}.exe")
   configure_file(apps/veyra/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/veyra-portable-version.rc @ONLY)
   target_sources(veyra_portable_launcher PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/veyra-portable-version.rc)
-  set(VEYRA_RESOURCE_DESCRIPTION "Veyra Update Worker")
+  set(VEYRA_RESOURCE_DESCRIPTION "${VEYRA_APP_displayName} Update Worker")
   set(VEYRA_RESOURCE_INTERNAL_NAME "veyra_update_worker")
   set(VEYRA_RESOURCE_FILENAME "veyra_update_worker.exe")
   configure_file(apps/veyra/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/veyra-updater-version.rc @ONLY)
   target_sources(veyra_update_worker PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/veyra-updater-version.rc)
 endif()
 configure_file(apps/veyra/resource.h ${CMAKE_CURRENT_BINARY_DIR}/veyra-resource.h COPYONLY)
-configure_file(assets/veyra.ico ${CMAKE_CURRENT_BINARY_DIR}/veyra.ico COPYONLY)
+configure_file(assets/gta6-capture-card.ico ${CMAKE_CURRENT_BINARY_DIR}/veyra.ico COPYONLY)
 if(TARGET veyra_qml_ui)
   set_source_files_properties(
     ${CMAKE_CURRENT_BINARY_DIR}/veyra-qml-version.rc
     ${CMAKE_CURRENT_BINARY_DIR}/veyra-portable-version.rc
     ${CMAKE_CURRENT_BINARY_DIR}/veyra-updater-version.rc
     PROPERTIES
-    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyra.ico;${CMAKE_CURRENT_SOURCE_DIR}/apps/veyra/resource.h")
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/gta6-capture-card.ico;${CMAKE_CURRENT_SOURCE_DIR}/apps/veyra/resource.h")
 endif()
 # P4-c: the QML front end hosts the same layered child subtitle window.
 if(TARGET veyra_qml_ui)

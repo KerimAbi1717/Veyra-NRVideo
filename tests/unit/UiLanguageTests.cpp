@@ -67,6 +67,12 @@ int main(int argc, char** argv) {
     // Unknown text and paths come back unchanged.
     expect(i18n::text(QStringLiteral("D:/视频/我的片子.mkv")), QStringLiteral("D:/视频/我的片子.mkv"), "path untouched");
 
+    // This build's name replaces upstream's, except where upstream's is a fact.
+    expect(QCoreApplication::translate("Any", "%1 注入了 Veyra"), QStringLiteral("%1 is injected into GTA 6 Capture Card"), "own name in translations");
+    if (!i18n::text(QStringLiteral("另一个 Veyra 采集会话正在使用此设备。请停止原会话中的采集后重试。")).contains(QStringLiteral("Veyra"))) {
+        std::printf("FAIL a session of any Veyra copy can hold the capture card\n"); return 1;
+    }
+
     expect(i18n::resolve(QStringLiteral("ko")), QStringLiteral("ko"), "explicit Korean choice kept");
     if (QLocale::system().language() == QLocale::Korean)
         expect(i18n::resolve(QStringLiteral("auto")), QStringLiteral("ko"), "Korean system language detected");

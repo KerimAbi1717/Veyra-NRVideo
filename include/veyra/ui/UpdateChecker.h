@@ -11,6 +11,7 @@ namespace veyra::ui {
 // UI-only, bounded asynchronous metadata request; never touches the engine.
 class UpdateChecker final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(bool enabled READ enabled CONSTANT)
     Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
     Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY releaseChanged)
     Q_PROPERTY(QUrl releaseUrl READ releaseUrl NOTIFY releaseChanged)
@@ -18,7 +19,9 @@ class UpdateChecker final : public QObject {
 public:
     explicit UpdateChecker(QString currentVersion, QObject* parent = nullptr,
         QUrl endpoint = veyra::portable::releaseApiUrl(),
-        int timeoutMs = 12000);
+        int timeoutMs = 12000, bool enabled = true);
+    // False: no request is ever sent and nothing an earlier run downloaded is offered.
+    bool enabled() const { return enabled_; }
     ~UpdateChecker() override;
     bool checking() const { return reply_ != nullptr; }
     QString latestVersion() const { return latestVersion_; }
@@ -46,6 +49,7 @@ private:
     QByteArray body_;
     QString failure_;
     int timeoutMs_;
+    const bool enabled_;
     bool automaticScheduled_ = false, manual_ = false;
     bool usingMirror_ = false;
     veyra::portable::DownloadRoute route_ = veyra::portable::DownloadRoute::GitHub;

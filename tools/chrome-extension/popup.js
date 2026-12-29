@@ -1,4 +1,4 @@
-const endpoint = 'http://127.0.0.1:18765';
+const endpoint = 'http://127.0.0.1:18775';
 const address = document.getElementById('url');
 const badge = document.getElementById('badge');
 const button = document.getElementById('go');
@@ -99,15 +99,15 @@ getTarget().then(target => {
 button.addEventListener('click', async () => {
   if (!selectedUrl) return;
   button.disabled = true;
-  showStatus('正在连接 Veyra…', true);
+  showStatus('正在连接 GTA 6 Capture Card…', true);
   try {
     const running = await fetch(endpoint + '/ping', {
       cache: 'no-store',
       signal: AbortSignal.timeout(2000)
     }).then(response => response.ok, () => false);
     if (!running) {
-      showStatus('正在通过协议启动 Veyra…', true);
-      window.location.href = 'veyra://play?url=' + encodeURIComponent(selectedUrl);
+      showStatus('正在通过协议启动 GTA 6 Capture Card…', true);
+      window.location.href = 'gta6capture://play?url=' + encodeURIComponent(selectedUrl);
       return;
     }
     const response = await fetch(endpoint + '/play', {
@@ -116,8 +116,8 @@ button.addEventListener('click', async () => {
       body: JSON.stringify({ url: selectedUrl }),
       signal: AbortSignal.timeout(5000)
     });
-    if (!response.ok) throw new Error('Veyra 拒绝了播放请求');
-    showStatus('已发送到 Veyra 播放', true);
+    if (!response.ok) throw new Error('GTA 6 Capture Card 拒绝了播放请求');
+    showStatus('已发送到 GTA 6 Capture Card 播放', true);
   } catch (error) {
     showStatus(error.message || '发送地址失败', false);
     button.disabled = false;

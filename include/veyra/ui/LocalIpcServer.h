@@ -1,5 +1,6 @@
 #pragma once
 
+#include "veyra/base/AppIdentity.h"
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QObject>
@@ -17,7 +18,7 @@ namespace veyra::ui {
 class LocalIpcServer : public QObject {
     Q_OBJECT
 public:
-    static constexpr const char* kDefaultPipeName = "veyra-qml-ipc";
+    static constexpr const char* kDefaultPipeName = identity::ipcPipeName;
 
     using CommandHandler = std::function<QJsonObject(const QJsonObject& request)>;
 

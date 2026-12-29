@@ -1,4 +1,5 @@
 #include "veyra/remoteplay/ProfileStore.h"
+#include "veyra/base/AppIdentity.h"
 #include <windows.h>
 #include <wincrypt.h>
 #include <shlobj.h>
@@ -25,7 +26,7 @@ std::filesystem::path profileDirectory(){
     const auto hr=SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&raw);
     if(FAILED(hr))throw std::runtime_error("Cannot resolve Remote Play user data directory");
     std::filesystem::path result(raw);CoTaskMemFree(raw);
-    return result/L"Veyra"/L"remoteplay";
+    return result/identity::localDataFolder/L"remoteplay";
 }
 ProfileMigration migrateProfiles(const std::filesystem::path& legacyRoot){
     return migrateProfilesTo(legacyRoot,profileDirectory());

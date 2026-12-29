@@ -18,8 +18,8 @@ inline HANDLE openRunLock(const std::filesystem::path& root) {
 }
 
 inline constexpr auto preparedState = L"prepared-version.txt";
-inline constexpr auto stagedLauncherName = L"Veyra.exe.staged";
-inline constexpr auto oldLauncherName = L"Veyra.exe.old";
+inline constexpr auto stagedLauncherName = L"GTA 6 Capture Card.exe.staged";
+inline constexpr auto oldLauncherName = L"GTA 6 Capture Card.exe.old";
 
 inline std::filesystem::path extendedPath(const std::filesystem::path& path) {
     auto name = path.lexically_normal().make_preferred().native();

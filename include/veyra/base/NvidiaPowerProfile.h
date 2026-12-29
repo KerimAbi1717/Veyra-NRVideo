@@ -7,6 +7,8 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#include "veyra/base/AppIdentity.h"
+
 #include <windows.h>
 
 #include <algorithm>
@@ -669,7 +671,7 @@ public:
         state.wantVrr = wantVrr;
         state.executable = normalizeDrsExecutablePath(executablePath);
         if (state.executable.empty()) throw DrsFailure{NvidiaPowerProfileStatus::InvalidPath, 0};
-        state.profileName = L"Veyra - " + state.executable;
+        state.profileName = std::wstring(identity::displayNameW) + L" - " + state.executable;
         if (state.profileName.size() >= 2048) throw DrsFailure{NvidiaPowerProfileStatus::InvalidPath, 0};
 
         const auto globalEntry = readDword(global, kNvidiaPreferredPstateId);
@@ -753,7 +755,7 @@ public:
             checkDrs(call<DrsHandle, DrsProfile*, DrsHandle*>(0xCC176068u, session, info.get(), &profile));
 
             auto app = makeVersionedDrs<DrsApplication>();
-            if (!copyWideString(app->name, state.executable) || !copyWideString(app->friendly, L"Veyra")) {
+            if (!copyWideString(app->name, state.executable) || !copyWideString(app->friendly, identity::displayNameW)) {
                 throw DrsFailure{NvidiaPowerProfileStatus::InvalidPath, 0};
             }
             checkDrs(call<DrsHandle, DrsHandle, DrsApplication*>(0x4347A9DEu, session, profile, app.get()));

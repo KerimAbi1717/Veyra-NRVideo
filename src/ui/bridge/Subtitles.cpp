@@ -648,7 +648,10 @@ void QmlPlayerBridge::setPreOpenHook(std::function<void()> hook) {
     impl_->preOpen = std::move(hook);
 }
 
-QString QmlPlayerBridge::appName() const { return QStringLiteral("Veyra"); }
+QString QmlPlayerBridge::appName() const { return QString::fromLatin1(identity::displayName); }
+QString QmlPlayerBridge::appVersion() const {
+    return QStringLiteral("%1 (auf Basis von Veyra %2)").arg(QString::fromLatin1(identity::displayVersion), version());
+}
 QString QmlPlayerBridge::version() const { return QStringLiteral(VEYRA_DISPLAY_VERSION); }
 
 // --- audio sync (1.4.4 声音补偿, #12) ------------------------------------------

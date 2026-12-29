@@ -2310,14 +2310,25 @@ VPage {
                         }
                         ColumnLayout {
                             spacing: 4
-                            VH1 { text: "Veyra" }
+                            VH1 { text: Theme.appName }
                             Text {
-                                text: qsTr("版本 ") + veyra.version
+                                text: qsTr("版本 ") + (veyra.appVersion || veyra.version)
                                 color: Theme.t2
                                 font.family: Theme.fontUi
                                 font.pixelSize: Theme.fsBody
                             }
                         }
+                    }
+                    // Upstream credit and the notice that this is not an official build.
+                    Text {
+                        objectName: "about-credit"
+                        Layout.fillWidth: true
+                        text: "Basiert auf Veyra von Likely7, GPL-3.0. Dies ist eine privat veränderte Version. "
+                              + "Sie steht in keiner Verbindung zum Veyra-Projekt oder zu Rockstar Games und wird von beiden nicht unterstützt."
+                        color: Theme.t2
+                        font.family: Theme.fontUi
+                        font.pixelSize: Theme.fsSmall
+                        wrapMode: Text.WordWrap
                     }
                     VGroup {
                         VRow {
@@ -2336,6 +2347,8 @@ VPage {
                             }
                         }
                         VRow {
+                            // Off in this build: an official release would replace it.
+                            visible: veyra.updates.enabled !== false
                             label: qsTr("检查更新")
                             hint: veyra.updates.latestVersion.length > 0
                                   ? qsTr("发现新版本 %1").arg(veyra.updates.latestVersion)
@@ -2373,9 +2386,11 @@ VPage {
                             }
                         }
                         VRow {
-                            label: qsTr("反馈问题")
-                            hint: qsTr("打开 GitHub Issues，诊断信息已自动复制")
-                            VButton { text: qsTr("打开"); onClicked: veyra.openFeedbackPage() }
+                            // In place of upstream's issue tracker: faults of a modified build are not theirs.
+                            objectName: "about-upstream"
+                            label: "Originalprojekt"
+                            hint: "github.com/Likely7/Veyra-NRVideo"
+                            VButton { text: qsTr("打开"); onClicked: veyra.openProjectPage() }
                         }
                         // 性能诊断: records frame times, system load and the log for a few
                         // minutes, then writes a report and a package (PerfDiagnostics.h).

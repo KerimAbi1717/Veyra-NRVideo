@@ -117,7 +117,9 @@ QtObject {
     property int backdropLevel: 1
     readonly property string backdropImage: (dusk ? "backdrop-dusk" : light ? "backdrop-light" : "backdrop")
                                           + (backdropLevel === 2 ? "-strong" : "") + ".png"
-    // The logo: neon gradient gamepad in dusk, deep graphite in light, original white in classic.
+    // This build's name (AppIdentity.h, displayName), written as text wherever the interface shows it.
+    readonly property string appName: "GTA 6 Capture Card"
+    // The logo: an HDMI plug with a play mark on a dark tile (tools/qt_probe/make-gta6-capture-art.py).
     readonly property string logoImage: dusk ? "logo-dusk.png" : light ? "logo-light.png" : "logo.png"
     readonly property color ok: light ? "#16A34A" : dusk ? "#5ED4B2" : "#3DDC84"
     readonly property color okGlow: light ? Qt.rgba(0.086, 0.639, 0.290, 0.14)

@@ -2,6 +2,7 @@
 // See WebView2Host.h. WebView2 is COM/STA: everything below the public API
 // lives on the dedicated UI thread; commands cross over through PostThreadMessage.
 #include "veyra/xbox/WebView2Host.h"
+#include "veyra/base/AppIdentity.h"
 
 #include <windows.h>
 #include <objbase.h>
@@ -56,8 +57,8 @@ std::wstring widen(const std::string& text) {
 std::filesystem::path userDataDirectory() {
     wchar_t buffer[MAX_PATH] = {};
     const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buffer, MAX_PATH);
-    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buffer) / L"Veyra" / L"xbox-webview2";
-    return std::filesystem::temp_directory_path() / L"Veyra" / L"xbox-webview2";
+    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buffer) / identity::localDataFolder / L"xbox-webview2";
+    return std::filesystem::temp_directory_path() / identity::localDataFolder / L"xbox-webview2";
 }
 
 // Strict standard base64 (the player's btoa output). Returns false on any

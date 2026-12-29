@@ -1,6 +1,6 @@
 # Veyra CLI & Local IPC Protocol
 
-Veyra QML (`veyra_qml_ui` / `Veyra.exe`) provides a lightweight command-line interface, single-instance media handoff, and a local NDJSON IPC server for external launchers and cast bridges.
+Veyra QML (`veyra_qml_ui` / `GTA 6 Capture Card.exe`) provides a lightweight command-line interface, single-instance media handoff, and a local NDJSON IPC server for external launchers and cast bridges.
 
 ## 1. Command-Line Arguments
 
@@ -13,7 +13,7 @@ veyra_qml_ui.exe [options] [<media-path-or-url>]
 | `<media-path-or-url>` | Positional local file path, SMB/UNC path (`\\server\share\file.mkv`), network URL (`http://`, `https://`, `rtsp://`, `rtp://`, `udp://`), or `veyra://play?url=...`. |
 | `--start-position <sec>` | Optional initial seek position in seconds (floating-point, `>= 0`). |
 | `--subtitle <path>` | Optional external subtitle file path to load after opening. |
-| `--ipc-name <name>` / `--ipc-name=<name>` | Override the local IPC pipe/socket name (default: `veyra-qml-ipc`). Also configurable via environment variable `VEYRA_IPC_NAME`. |
+| `--ipc-name <name>` / `--ipc-name=<name>` | Override the local IPC pipe/socket name (default: `gta6-capture-card-ipc`). Also configurable via environment variable `VEYRA_IPC_NAME`. |
 
 Existing internal/launcher flags (`--export-worker <handle>`, `--portable-update-probe`, `--data-dir <path>`, etc.) remain unchanged.
 
@@ -28,7 +28,7 @@ When a media target is passed on the command line and another Veyra instance is 
 ## 2. Local IPC Transport (`LocalIpcServer`)
 
 - **Transport**: Qt `QLocalServer` / `QLocalSocket` with `QLocalServer::UserAccessOption` (same-user local access only).
-  - Windows named pipe: `\\.\pipe\<pipe-name>` (default: `\\.\pipe\veyra-qml-ipc`)
+  - Windows named pipe: `\\.\pipe\<pipe-name>` (default: `\\.\pipe\gta6-capture-card-ipc`)
   - macOS / Linux Unix domain socket: `<pipe-name>`
 - **Framing**: Newline-delimited UTF-8 JSON (**NDJSON**). Each request and response is a single JSON object terminated by `\n` (max line size: `64 KiB`, max concurrent clients: `16`).
 - **Command key**: `"cmd"` (alias `"command"` is also accepted).
@@ -134,7 +134,7 @@ Invalid JSON, missing required fields, or unknown commands return:
 ```python
 import json
 
-PIPE = r"\\.\pipe\veyra-qml-ipc"
+PIPE = r"\\.\pipe\gta6-capture-card-ipc"
 
 def send_cmd(payload: dict) -> dict:
     with open(PIPE, "r+b", buffering=0) as pipe:
