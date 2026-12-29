@@ -179,6 +179,23 @@ inline void useCaptureUploadCpuPlanes(AVFrame& frame) {
     if (info->planes == 2) frame.data[1] = info->cpu + info->chromaOffset;
 }
 
+// Part of the analysis pixels, from cached source rows [firstRow, firstRow + rows).
+// A writer that produces the picture in bands calls this per band and sets
+// proxyValid after the last one.
+inline void sampleCaptureUploadProxyRows(CaptureUploadFrame& info, const uint8_t* source, size_t sourcePitch, unsigned firstRow, unsigned rows) {
+    const unsigned n = info.pixelBytes;
+    for (unsigned y = 0; y < CaptureUploadFrame::kProxyHeight; ++y) {
+        const unsigned row = y * info.height / CaptureUploadFrame::kProxyHeight;
+        if (row < firstRow || row - firstRow >= rows) continue;
+        const uint8_t* line = source + size_t(row - firstRow) * sourcePitch;
+        uint8_t* out = info.proxy + size_t(y) * size_t(info.proxyPitch());
+        for (unsigned x = 0; x < CaptureUploadFrame::kProxyWidth; ++x) {
+            const uint8_t* pixel = line + size_t(x * info.width / CaptureUploadFrame::kProxyWidth) * n;
+            for (unsigned k = 0; k < n; ++k) *out++ = pixel[k];
+        }
+    }
+}
+
 // Capture callback, after the copy: the pixels the graph analyses, read from
 // plane 0 of the driver sample. flip: destination row r came from source row
 // height-1-r.
