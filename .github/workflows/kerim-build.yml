@@ -230,8 +230,8 @@ jobs:
 
       - name: Timing unit tests (CPU only, no GPU or display needed)
         run: |
-          cmake --build C:\b --parallel --target veyra_live_timing_tests veyra_idle_wake_tests veyra_frame_pacing_repair_tests
-          ctest --test-dir C:\b -R '^(veyra_live_timing|veyra_idle_wake)$' --no-tests=error --output-on-failure --timeout 300
+          cmake --build C:\b --parallel --target veyra_live_timing_tests veyra_idle_wake_tests veyra_frame_pacing_repair_tests veyra_compressed_repeat_tests
+          ctest --test-dir C:\b -R '^(veyra_live_timing|veyra_idle_wake|veyra_compressed_repeat)$' --no-tests=error --output-on-failure --timeout 300
           # Not registered with CTest upstream.
           C:\b\veyra_frame_pacing_repair_tests.exe
 
