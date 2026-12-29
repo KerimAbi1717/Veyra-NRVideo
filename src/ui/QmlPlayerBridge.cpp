@@ -472,6 +472,18 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         impl_->adaptivePreservation = std::clamp(impl_->prefInt("adaptivePreservation", 87), 0, 100);
         impl_->adaptiveZoom = std::clamp(impl_->prefInt("adaptiveZoom", 0), 0, 15);
     }
+    // A data directory without the built-in mode (new, or from an older build) starts with it.
+    // Files that could not be read are left alone. Queued: this constructor already holds
+    // several chain sessions on the stack, and nothing can start before the event loop runs.
+    if (!impl_->prefsUnreadable && restoreError.isEmpty() && !impl_->prefs.contains(QStringLiteral("captureRecipe")))
+        QTimer::singleShot(0, this, [this] {
+            applyCaptureRecipe(captureRecipeChoice());
+            // The FPS number belongs to this build's first impression; the start page switches it off.
+            if (!impl_->prefs.contains(QStringLiteral("fullscreenFrameStats"))) {
+                setPreference(QStringLiteral("fullscreenFrameStatsCorner"), 1);
+                setPreference(QStringLiteral("fullscreenFrameStats"), true);
+            }
+        });
     impl_->sessionSaveTimer = new QTimer(this);
     impl_->sessionSaveTimer->setSingleShot(true);
     impl_->sessionSaveTimer->setInterval(300);
@@ -891,6 +903,8 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                     emit notice(disabledFg
                         ? tr("已暂时关闭补帧以避免再次卡死，正在自动重新连接采集卡")
                         : tr("正在自动重新连接采集卡"), false);
+                    // The recipe would switch frame generation straight back on.
+                    impl_->captureKeepSettings = true;
                     resumeCaptureSession();
                 }
             }

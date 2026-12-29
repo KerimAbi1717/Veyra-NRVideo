@@ -1318,6 +1318,14 @@ include_directories(${FFMPEG_INCLUDE_DIRS})
   target_include_directories(veyra_capture_format_selection_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_compile_definitions(veyra_capture_format_selection_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_link_libraries(veyra_capture_format_selection_tests PRIVATE ole32 strmiids)
+  add_executable(veyra_capture_recipe_tests tests/unit/CaptureRecipeTests.cpp src/engine/EffectChain.cpp)
+  target_compile_features(veyra_capture_recipe_tests PRIVATE cxx_std_20)
+  target_compile_options(veyra_capture_recipe_tests PRIVATE /utf-8)
+  target_include_directories(veyra_capture_recipe_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_compile_definitions(veyra_capture_recipe_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(veyra_capture_recipe_tests PRIVATE veyra_base ole32 strmiids)
+  target_link_options(veyra_capture_recipe_tests PRIVATE /STACK:33554432)
+  add_test(NAME veyra_capture_recipe COMMAND veyra_capture_recipe_tests)
   add_executable(veyra_capture_auto_adapt_tests tests/unit/CaptureAutoAdaptTests.cpp)
   target_compile_features(veyra_capture_auto_adapt_tests PRIVATE cxx_std_20)
   target_compile_options(veyra_capture_auto_adapt_tests PRIVATE /utf-8)
@@ -1724,6 +1732,7 @@ if(VEYRA_BUILD_QML_UI AND Qt6_FOUND)
     src/ui/bridge/RifeDownload.cpp
     src/ui/CaptureProbe.cpp
     src/ui/bridge/Capture.cpp
+    src/ui/bridge/CaptureRecipe.cpp
     src/ui/bridge/VirtualCaptureAudioSetup.cpp
     src/ui/bridge/VirtualCaptureAudioSetup.h
     src/ui/bridge/RemotePlay.cpp

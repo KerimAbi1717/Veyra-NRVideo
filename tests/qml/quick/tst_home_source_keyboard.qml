@@ -40,6 +40,7 @@ Item {
         }
 
         function test_capture_and_xbox() {
+            page.sourcesOpen = true
             shell.show()
             shell.requestActivate()
             tryVerify(() => testWindowKeys.focused(shell))

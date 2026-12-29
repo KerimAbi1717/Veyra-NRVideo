@@ -590,6 +590,7 @@ bool QmlPlayerBridge::loadCaptureProfile(const QString& name) {
 
 void QmlPlayerBridge::refreshCaptureDevices() {
     if (impl_->captureDriverSettingsOpen) return;
+    impl_->captureFirstStart = false; // the user opened the picker instead of waiting
     // Opening the picker and its host can request the same enumeration in
     // one event turn. Keep the in-flight result instead of probing twice.
     if (impl_->captureBusy && impl_->captureQueryKind == 0 && !impl_->captureQueryTimedOut &&
@@ -680,6 +681,7 @@ void QmlPlayerBridge::tickCapture() {
         else emit captureChanged();
         return;
     }
+    const bool firstStart = std::exchange(i.captureFirstStart, false) && !timedOut;
     if (q.startupFullscreen && !i.startupFullscreen.awaitingSession()) { emit captureChanged(); return; }
     if (q.kind == 5) {
         // Validate the entire reply before touching the current form. A missing
@@ -787,6 +789,7 @@ void QmlPlayerBridge::tickCapture() {
             }
         }else{setCaptureDeviceId({});if(native)i.captureStatus=tr("请选择 BMD 原生设备；若列表中没有，请安装 Desktop Video 驱动。多个设备不会自动猜选。");}
         emit captureChanged();
+        if (firstStart) continueFirstCapture(0);
         return;
     }
     if (q.device != i.captureDevice) { emit captureChanged(); return; }   // stale answer
@@ -840,6 +843,7 @@ void QmlPlayerBridge::tickCapture() {
         if (i.captureFormatKey.empty()) emit notice(tr("上次的采集格式不可用，请在采集卡面板重新选择"), true);
         else startCaptureSession(q.startupFullscreen);
     }
+    if (firstStart) continueFirstCapture(q.kind);
 }
 bool QmlPlayerBridge::startCaptureSession() { return startCaptureSession(false); }
 
@@ -879,6 +883,10 @@ bool QmlPlayerBridge::startCaptureSession(bool startupFullscreen) {
     const auto path = source::CaptureCardSource::makeCapturePath(unsigned(device), i.captureVideo[size_t(device)], format->index, audio,
                                                                  audioDevice, i.captureColor, i.captureFps, format->key, i.captureAudioChannels);
     if (path.empty()) { emit notice(tr("无法生成采集连接参数"), true); return false; }
+    // Every new capture session starts with the chosen built-in mode. A reconnect from a running
+    // session (another format) keeps what the user changed meanwhile.
+    if (!std::exchange(i.captureKeepSettings, false) && !(i.snapshot.capture && i.snapshot.running))
+        applyCaptureRecipe(captureRecipeChoice());
     if(!i.persistCaptureSelection())emit notice(tr("采集设置保存失败，请检查配置目录是否可写"),true);
     i.facade.noteCaptureSession({i.captureDevice, format->key, i.facade.presets().entries().empty() ? std::wstring{} : wideOf(currentPresetName()),
                                  i.captureFps > 0 ? i.captureFps : format->fps, true});
