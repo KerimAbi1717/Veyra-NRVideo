@@ -40,6 +40,13 @@ int main() {
     check(plan.steps[0].type == EffectType::SuperResolution && plan.steps[1].type == EffectType::NrEnhance &&
           plan.steps[1].processing == pipeline::Extent{1920, 1080}, "NR behind SR, processed at 1080p");
 
+    // The saved session of the measured run differed from the recipe in these two switches only.
+    // They account for its six logged steps; an empty mask and Video HDR on SDR do no work.
+    auto measured = std::make_unique<EnhancementSettings>(*recipe);
+    measured->protection.enabled = true; measured->videoHdr.enabled = true;
+    check(compileChainExecutionPlan(toChain(*measured), request, plan).accepted && plan.stepCount == 6, "measured run: six steps");
+    check(throughChain(captureRecipe(*measured)) == *recipe, "measured session becomes the recipe");
+
     const auto changed = [&](auto edit) {
         auto s = std::make_unique<EnhancementSettings>(*recipe);
         edit(*s);
@@ -85,5 +92,7 @@ int main() {
     card.back().supported = false; check(pick(card) == 5, "unsupported formats skipped");
     check(pick({format(0, L"NV12", 60, 3840, 2160), format(1, L"NV12", 30)}) == -1, "nothing fits: the user chooses");
     check(pick({format(0, L"P010", 60), format(1, L"MJPEG", 60)}) == 1, "10-bit needs the HDR choice");
+    check(captureRecipeWebcam(L"USB Webcam", L"") && captureRecipeWebcam(L"Brio", L"usb#VID_046D&pid_0000"), "webcams");
+    check(!captureRecipeWebcam(L"UGREEN 25854", L"usb#vid_2b89") && !captureRecipeWebcam(L"Cam Link 4K", L""), "capture cards");
     return failures ? 1 : 0;
 }

@@ -130,7 +130,8 @@ void QmlPlayerBridge::continueFirstCapture(int kind) {
             const auto card = value.toMap();
             const auto id = card.value("id").toString();
             if (id == utf8Of(i.capturePrefs.videoPath)) known = id;
-            if (!card.value("virtual").toBool()) cards << id;
+            if (!card.value("virtual").toBool() &&
+                !engine::captureRecipeWebcam(wideOf(card.value("label").toString()), wideOf(id))) cards << id;
         }
         // One capture card is unmistakable; with several the user picks, and a card picked
         // earlier in the dialog stays the choice.

@@ -11,7 +11,7 @@ Das ist nicht die Verzögerung bis zum Bildschirm.
 | Doppelte Bilder | 60→30 mit Erkennung (`contentRate` 5) | Log |
 | SR | RTX Video SR Stufe 2, Ziel 1440p, kein Zurückrechnen, Stärke 100 | Log, Stärke aus Preferences |
 | NR | an, 1 Ebene hinter SR, SF-Laufzeit, schnelles Modell (Preset 2), intern 1080p | Log |
-| NR-Regler | Standard (Intensität/Ton/Struktur 1, Korrektur aus) | Gesamtstärke, Stil, Korrektur: Log; Rest angenommen |
+| NR-Regler | Standard (Intensität/Ton/Struktur 1, Korrektur aus) | gespeicherte Sitzung |
 | NR-Stabilisierung | 0,8 / Toleranz 0,02, Wiederverwendung automatisch | Log |
 | Optischer Fluss | NVIDIA, Qualität, Raster 4 | Log |
 | FG | NVIDIA VFG 2X, Medium, DirectML-Engine, Fluss 864p | Log |
@@ -28,14 +28,18 @@ Das ist nicht die Verzögerung bis zum Bildschirm.
 MMCSS kam im gemessenen Lauf aus einer Umgebungsvariablen des Startskripts. Es ist jetzt Standard;
 `VEYRA_LATENCY_DECODE_MMCSS=0` schaltet es ab.
 
-## Nicht eindeutig ablesbar
+## Abgleich mit der gespeicherten Sitzung
 
-- Der Ausführungsplan hatte 6 Schritte, das Rezept hat 4. Zwei Schritte ohne eigene Log-Zeile kommen
-  dazu; Schutzbereich und RTX Video HDR ergeben genau 6. Video HDR wandelt auf einem SDR-Bildschirm
-  nichts um, ein leerer Schutzbereich ändert nichts. Beide sind im Rezept aus. Ein tatsächlich
-  gezeichneter Schutzbereich ließe sich aus dem Log nicht erkennen.
-- Die feinen NR-Regler standen nur in `chain-session.v1` (nicht vorhanden). Angenommen: Standard.
-- Die Audioquelle ist nicht Teil des Modus. Beim ersten Start wird der zur Karte passende Eingang gewählt.
+Die Effektkette des Laufs (Sitzungsformat 31) wurde mit dem Lader des Projekts gelesen und Feld für Feld
+mit `captureRecipe()` verglichen. SR, NR samt feinen Reglern (alle Standard), Stabilisierung, Fluss und FG
+sind gleich. Es bleiben zwei Schalter, sie erklären auch die 6 Schritte im Log gegenüber 4 im Rezept:
+
+- Schutzbereich an, aber ohne Bereich: der Shader rechnet mit Gewicht 0, das Bild ist identisch.
+- RTX Video HDR an: auf einem SDR-Bildschirm wird weder ein Durchgang noch Speicher angelegt. Mit
+  eingeschaltetem Windows-HDR liefe ein zusätzlicher, nicht gemessener Durchgang.
+
+Beide bleiben im Rezept aus. Die Audioquelle ist nicht Teil des Modus; beim ersten Start wird der zur
+Karte passende Eingang gewählt.
 
 ## Wann es gilt
 
@@ -45,5 +49,5 @@ MMCSS kam im gemessenen Lauf aus einer Umgebungsvariablen des Startskripts. Es i
 - „Schnell · weniger Körnung“ ist dasselbe plus `captureDeblock` mit Stärke 0,5.
 
 Einstellungen liegen in `chain-session.v1` (Effektkette) und `qml-preferences.v1.json` (Rest);
-das Rezept schreibt beide. Erster Start: genau eine Karte und 1080p mit 60 FPS werden gewählt,
+das Rezept schreibt beide. Erster Start: genau eine Karte (Webcams zählen nicht) und 1080p mit 60 FPS werden gewählt,
 unkomprimiert vor MJPEG; sonst öffnet sich die Auswahl.

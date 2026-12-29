@@ -13,6 +13,7 @@
 #include "veyra/source/CaptureAutoAdapt.h"
 #include <cmath>
 #include <span>
+#include <string>
 #include <tuple>
 
 namespace veyra::engine {
@@ -100,6 +101,8 @@ inline EnhancementSettings captureRecipe(const EnhancementSettings& current) {
     r.additionalColors = current.additionalColors;
     r.additionalColorCount = current.additionalColorCount;
     for (auto& color : r.additionalColors) color.enabled = false;
+    // The measured session had an empty protection mask and Video HDR switched on. Both did
+    // nothing there (no region; SDR display), so they stay out of the recipe.
     r.protection = current.protection;
     r.protection.enabled = false;
     r.exclusion = current.exclusion;
@@ -132,6 +135,14 @@ inline bool matchesCaptureRecipe(const PresentationSettings& current, bool nvidi
     auto wanted = captureRecipe(current);
     if (!nvidia) wanted.nvidiaLowLatency = current.nvidiaLowLatency;
     return current == wanted;
+}
+
+// A webcam beside the capture card must not make the first start ambiguous. Hardware webcams
+// look like capture cards to DirectShow, so only the name and Logitech's USB vendor id tell.
+inline bool captureRecipeWebcam(std::wstring name, std::wstring path) {
+    for (auto* text : {&name, &path}) for (auto& c : *text) if (c >= L'A' && c <= L'Z') c += L'a' - L'A';
+    if (name.find(L"cam link") != name.npos) return false; // Elgato capture stick
+    return name.find(L"cam") != name.npos || name.find(L"kamera") != name.npos || path.find(L"vid_046d") != path.npos;
 }
 
 // Format for a first start without saved capture settings: 1920x1080 progressive at 60 or
