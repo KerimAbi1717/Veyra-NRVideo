@@ -2,6 +2,8 @@
 // With arguments "<width> <height> <gray file>": replays decoded luma, prints each verdict.
 #include "veyra/engine/CaptureHalfRate.h"
 #include "veyra/pipeline/CompressedRepeat.h"
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <functional>
 #include <random>
@@ -100,6 +102,27 @@ int main(int argc, char** argv) {
         }
         check(missed == 0, "a slow pan after violent motion is new at once");
     }
+    // Picture numbers that call real pictures repeats (UGREEN 25854, 2026-12-29): the grid
+    // must keep 30 per second and still leave second copies. startOdd = grid begins on them.
+    const auto wrongCalls = [](bool skip, bool startOdd, double wrong) {
+        std::mt19937 rng(11); std::uniform_real_distribution<double> chance(0, 1);
+        CaptureHalfRate sampler; sampler.setSkipRepeats(skip);
+        uint64_t id = 1; int shown = 0, worst = 0, last = 0, late = 0;
+        for (int s = 0; s < 6000; ++s) {
+            const int phase = s + (startOdd ? 1 : 0);
+            if (phase % 2 == 0 && chance(rng) >= wrong) ++id;
+            if (!sampler.accept(s * kSlot, kSlot, false, &id, uint64_t(s) + 1)) continue;
+            ++shown; worst = std::max(worst, s - last); last = s; late += s > 200 && phase % 2;
+        }
+        std::printf("skip=%d startOdd=%d wrong=%.1f shown=%d worstGapSlots=%d late=%d\n", skip, startOdd, wrong, shown, worst, late);
+        return std::array<int, 3>{shown, worst, late};
+    };
+    for (double wrong : {0.0, .2, .5, 1.0}) for (bool odd : {false, true}) {
+        const auto r = wrongCalls(false, odd, wrong);
+        check(r[0] >= 2999 && r[1] <= 2, "wrong repeat calls never drop a due picture");
+        if (wrong < .6) check(r[2] == 0, "and the grid still ends on first copies");
+    }
+    check(wrongCalls(true, false, .5)[0] < 2700, "skipping on such calls is what dropped pictures");
     std::printf("failures=%d\n", failures);
     return failures ? 1 : 0;
 }
