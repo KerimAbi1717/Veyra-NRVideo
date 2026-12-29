@@ -121,6 +121,8 @@ public:
     bool deviceRemoved()const{return deviceRemoved_;}
     // The selected media type is compressed (MJPEG, H.264, ...) and decoded by Veyra.
     bool compressedVideo()const;
+    // Each sample is a JPEG picture, so the decoded planes carry an 8x8 block grid.
+    bool mjpegVideo()const;
     SourceReadStatus read(pipeline::FramePacket&,const AVFrame**)override;
     bool videoFallbackNeeded() const;
     bool resumeDirectShowVideo();

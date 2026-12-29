@@ -1132,7 +1132,8 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc, const std::atomic<bo
         BorderGuard::estimatedVramBytes(workW_,workH_,outputFormat(),nvofW_,nvofH_):0;
     const uint64_t fgAntiFlickerBytes=(fgEnabled_&&!presentSinkFg()&&desc_.fgAntiFlicker&&!desc_.stillImage&&!desc_.noFeatures)?
         FgAntiFlicker::estimatedVramBytes(workW_,workH_,outputFormat()):0;
-    const uint64_t estimate=videoDenoiseBytes+rifeBytes+amdVfgBytes+borderGuardBytes+fgAntiFlickerBytes+((desc_.restoresHud()||(desc_.subtitleHold&&(fgEnabled_||presentSinkFg())))?uint64_t(workW_)*workH_*outputBytes*2:0)+hudBytes+spatialSrBytes+reuseBytes+temporalHdrBytes+dlaaBytes+vfxSrBytes+firstSrMotionBytes+dualBytes+supersampleBytes+uint64_t(workW_)*workH_*(76u+4u*generatedTextures)+vfgSharedBytes
+    const uint64_t captureDeblockBytes=desc_.captureDeblockActive()?CaptureDeblockPass::estimatedVramBytes(srcW_,srcH_):0;
+    const uint64_t estimate=captureDeblockBytes+videoDenoiseBytes+rifeBytes+amdVfgBytes+borderGuardBytes+fgAntiFlickerBytes+((desc_.restoresHud()||(desc_.subtitleHold&&(fgEnabled_||presentSinkFg())))?uint64_t(workW_)*workH_*outputBytes*2:0)+hudBytes+spatialSrBytes+reuseBytes+temporalHdrBytes+dlaaBytes+vfxSrBytes+firstSrMotionBytes+dualBytes+supersampleBytes+uint64_t(workW_)*workH_*(76u+4u*generatedTextures)+vfgSharedBytes
         +nrTextureBytes+fullLayerBytes+extraGridBytes
         +uint64_t(srcW_)*srcH_*(32u+(desc_.protectionBeforeSr()?8u:0u))+temporalBytes+tailColorBytes+interProtectionBytes
         +(flowRefine_?uint64_t(nvofW_)*nvofH_*(flowConsistency_?13u:flowClaims_?18u:12u)+uint64_t(workW_)*workH_*4u:0)
@@ -1292,6 +1293,14 @@ bool EnhanceGraph::createResources()
         for(unsigned i=0;i<2;++i){upRgb_[i]=makeUploadBuffer(context_.device(),rgbPitch_*srcH_);
             if(!upRgb_[i]||FAILED(upRgb_[i]->Map(0,nullptr,reinterpret_cast<void**>(&mappedRgb_[i]))))return false;
         }
+    }
+    captureDeblock_.reset();
+    if(desc_.captureDeblockActive()){
+        captureDeblock_=std::make_unique<CaptureDeblockPass>();
+        if(!captureDeblock_->initialize(context_.device(),lumaTex_.Get(),chromaTex_.Get())){
+            veyra::log::error("capture-deblock",std::format("could not create GPU pass {}x{}",srcW_,srcH_));return false;
+        }
+        veyra::log::info("capture-deblock",std::format("active extent={}x{} strength={:.2f} (GPU time is part of gpuColor)",srcW_,srcH_,desc_.captureDeblockStrength));
     }
     srcRgba_ = makeTexture(context_.device(), srcW_, srcH_, DXGI_FORMAT_R16G16B16A16_FLOAT, true);
     if(desc_.convertVideoHdr()){
@@ -3798,8 +3807,14 @@ bool EnhanceGraph::createViews()
         makeUav(context_.device(),srcRgba_.Get(),DXGI_FORMAT_R16G16B16A16_FLOAT,cpu(rgbPass_,1));
         if(preGradeRgba_)makeUav(context_.device(),preGradeRgba_.Get(),DXGI_FORMAT_R32G32B32A32_FLOAT,cpu(rgbPass_,2));
     }
-    if (viewsTex) stagedSrv(lumaTex_.Get(), desc_.wideYuvInput()?DXGI_FORMAT_R16_UNORM:DXGI_FORMAT_R8_UNORM, yuvPass_, 0);
-    if (viewsTex) stagedSrv(chromaTex_.Get(), desc_.wideYuvInput()?DXGI_FORMAT_R16G16_UNORM:DXGI_FORMAT_R8G8_UNORM, yuvPass_, 1);
+    if (viewsTex && captureDeblock_) {
+        // Same normalised 8-bit code values, with fractions: the converter's constants do not change.
+        stagedSrv(captureDeblock_->luma(), DXGI_FORMAT_R16_UNORM, yuvPass_, 0);
+        stagedSrv(captureDeblock_->chroma(), DXGI_FORMAT_R16G16_UNORM, yuvPass_, 1);
+    } else if (viewsTex) {
+        stagedSrv(lumaTex_.Get(), desc_.wideYuvInput()?DXGI_FORMAT_R16_UNORM:DXGI_FORMAT_R8_UNORM, yuvPass_, 0);
+        stagedSrv(chromaTex_.Get(), desc_.wideYuvInput()?DXGI_FORMAT_R16G16_UNORM:DXGI_FORMAT_R8G8_UNORM, yuvPass_, 1);
+    }
     if (viewsUav) {
         makeUav(context_.device(), srcRgba_.Get(), DXGI_FORMAT_R16G16B16A16_FLOAT, cpu(yuvPass_, 2));
         if(preGradeRgba_)makeUav(context_.device(),preGradeRgba_.Get(),DXGI_FORMAT_R32G32B32A32_FLOAT,cpu(yuvPass_,3));
@@ -4726,6 +4741,7 @@ bool EnhanceGraph::process(const AVFrame* frame, double ptsMs, bool reset, Frame
                   (srcW_+1)/2, chromaRows, gpuDirectFrame?gpuDirectFrame->pitch:static_cast<UINT>(chromaPitch_), gpuDirectFrame?gpuDirectFrame->chromaOffset:0);
         tracker_.transition(list, lumaTex_.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         tracker_.transition(list, chromaTex_.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        if(captureDeblock_)captureDeblock_->run(list,tracker_,desc_.captureDeblockStrength);
     }
     if (desc_.stageMark) desc_.stageMark("upload");
     cpuTrace.mark("upload");
@@ -6916,6 +6932,8 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     if((desc_.hudAllEffects||fgEnabled_||presentSinkFg())&&engine::hudProtectRegions(s.hudProtect,s.exclusion)!=
         engine::hudProtectRegions(desc_.hudProtect,desc_.exclusion))return false;
     if((s.nrHoldStrength>0.0f)!=(desc_.nrHoldStrength>0.0f))return false;
+    // MJPEG clean-up: textures and the converter's input views exist only when it is on.
+    if(desc_.mjpegInput&&s.captureDeblockOn()!=(desc_.captureDeblock&&desc_.captureDeblockStrength>0))return false;
     // NR inference reuse: a preview graph allocates its pass only when built
     // with reuse on, so on/off rebuilds; Auto and the manual ratios are live.
     if(desc_.nrReusePreview&&s.nr&&(s.nrReuse!=engine::NrReuseMode::Off)!=(desc_.nrReuse!=engine::NrReuseMode::Off))return false;
@@ -6939,6 +6957,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     const bool upstreamChanged =
         !(s.color == desc_.color) ||
         s.videoDenoise != desc_.videoDenoise ||
+        (captureDeblock_ && s.captureDeblockStrength != desc_.captureDeblockStrength) ||
         nextNr.antiAlias != desc_.antiAlias ||
         nextNr.beauty != desc_.beauty ||
         nextNr.beautyDetection != desc_.beautyDetection;
@@ -6985,6 +7004,7 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     desc_.antiAlias=nextNr.antiAlias;
     for(size_t i=0;i<antiAliasPasses_.size();++i)if(antiAliasPasses_[i])antiAliasPasses_[i]->refresh(desc_.antiAlias[i]);
     desc_.videoDenoise=s.videoDenoise;
+    desc_.captureDeblock=s.captureDeblock;desc_.captureDeblockStrength=s.captureDeblockStrength;
     desc_.fsrSrSharpness=float(s.fsrSrSharpness)*0.01f;
     desc_.vsrStrength=float(s.vsrStrength)*0.01f;
     desc_.nisSharpness=float(s.nisSharpness)*0.01f;
@@ -7494,6 +7514,7 @@ void EnhanceGraph::shutdown()
     nrHoldPass_.reset();
     nrReusePass_.reset();
     colorDetail_.close();
+    captureDeblock_.reset();
     chromaTex_.Reset();
     lumaTex_.Reset();
     upZeroMotion_.Reset();

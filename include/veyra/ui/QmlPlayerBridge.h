@@ -166,6 +166,9 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(QVariantList nrRuntimeChoices READ nrRuntimeChoices NOTIFY effectCapabilitiesChanged)
     Q_PROPERTY(QVariantList srBackendChoices READ srBackendChoices NOTIFY effectCapabilitiesChanged)
     Q_PROPERTY(bool captureFlipVertical READ captureFlipVertical WRITE setCaptureFlipVertical NOTIFY settingsChanged)
+    // JPEG clean-up of MJPEG capture (EnhancementSettings::captureDeblock); no effect on other sources.
+    Q_PROPERTY(bool captureDeblock READ captureDeblock WRITE setCaptureDeblock NOTIFY settingsChanged)
+    Q_PROPERTY(double captureDeblockStrength READ captureDeblockStrength WRITE setCaptureDeblockStrength NOTIFY settingsChanged)
     // P4-e: the full capture connection, as the 1.4.4 panel: device details and
     // formats come from asynchronous DirectShow queries (never on the UI thread),
     // the choice is remembered in capture-preferences.v1 for "continue".
@@ -920,6 +923,10 @@ public:
     void setCaptureForceSdr(bool value);
     bool captureFlipVertical() const;
     void setCaptureFlipVertical(bool value);
+    bool captureDeblock() const;
+    void setCaptureDeblock(bool value);
+    double captureDeblockStrength() const;
+    void setCaptureDeblockStrength(double value);
     QVariantList captureFormats() const;
     QString captureFormatKey() const;
     QString captureFormatLabel() const;

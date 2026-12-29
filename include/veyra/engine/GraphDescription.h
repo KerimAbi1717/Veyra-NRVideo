@@ -303,6 +303,7 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
     desc.videoHdr=settings.videoHdr;
     desc.videoDenoiseEnabled=settings.videoDenoiseEnabled;
     desc.videoDenoise=settings.videoDenoise;
+    desc.captureDeblock=settings.captureDeblock;desc.captureDeblockStrength=settings.captureDeblockStrength;
     // Custom: static HDR output tuning (present blit curve + display metadata).
     desc.hdrCurve=settings.hdrCurve;
     desc.hdrMetadata=settings.hdrMetadata;

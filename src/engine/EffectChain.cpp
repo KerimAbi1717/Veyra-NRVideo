@@ -868,6 +868,8 @@ bool requiresGraphRebuild(const EnhancementSettings& savedPrevious, const Enhanc
     if(previous.videoDenoiseEnabled!=next.videoDenoiseEnabled)return true;
     // The output stabiliser's pass exists only when it is on (EnhanceGraph::createNrHoldPass).
     if ((previous.nrHoldStrength > 0.0f) != (next.nrHoldStrength > 0.0f)) return true;
+    // The MJPEG clean-up pass is allocated only when it is on; its strength is live.
+    if (previous.captureDeblockOn() != next.captureDeblockOn()) return true;
     // NR inference reuse allocates its pass only when on (EnhanceGraph::createNrReusePass);
     // Auto and the manual ratios switch live.
     if ((previous.nrReuse != NrReuseMode::Off) != (next.nrReuse != NrReuseMode::Off)) return true;
