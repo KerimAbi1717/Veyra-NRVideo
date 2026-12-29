@@ -1455,6 +1455,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             gd.p210Input=isCapture&&activeSource->info().color.pixelFormat==pipeline::SourcePixelFormat::P210;
             gd.yuy2Input=isCapture&&activeSource->info().color.pixelFormat==pipeline::SourcePixelFormat::Yuy2;gd.stillImage=isImage;
             gd.packedInput=isCapture?pipeline::packedInputCode(activeSource->info().color.pixelFormat):0;
+            gd.mjpegInput=physicalCapture&&captureSource.mjpegVideo();
             auto captureGraphColor=activeSource->info().color;
             const bool nvidiaAdapter=ctx.adapter().isNvidia;
             const bool adaAdapter=adapterIsAda(ctx.adapter());
@@ -4594,7 +4595,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const auto& desc=startupRequest->desc;
                         const bool current=!prepared->cancelled&&startupRequest->settings==target&&startupRequest->order==order&&
                             desc.sourceWidth==width&&desc.sourceHeight==height&&desc.hdrInput==gd.hdrInput&&
-                            desc.captureBitDepth==gd.captureBitDepth&&desc.packedInput==gd.packedInput&&desc.p210Input==gd.p210Input&&
+                            desc.captureBitDepth==gd.captureBitDepth&&desc.packedInput==gd.packedInput&&desc.p210Input==gd.p210Input&&desc.mjpegInput==gd.mjpegInput&&
                             desc.rgbInput==gd.rgbInput&&desc.yuy2Input==gd.yuy2Input&&
                             desc.hdrOutput==startupRequest->selected.settings.useHdrPreview(gd.hdrInput,displayHdrActive());
                         if(!current){

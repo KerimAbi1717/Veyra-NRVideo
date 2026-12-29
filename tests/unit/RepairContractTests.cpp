@@ -654,6 +654,16 @@ int main(){
         engine::EnhancementSettings settings;
         check(settings.captureAudio==engine::CaptureAudioIngress::Auto,"capture audio ingress defaults to automatic");
         check(!settings.captureFlipVertical,"capture vertical flip defaults off");
+        check(!settings.captureDeblock&&!settings.captureDeblockOn(),"MJPEG clean-up defaults off");
+        {
+            auto on=settings;on.captureDeblock=true;auto stronger=on;stronger.captureDeblockStrength=1.0f;auto zero=on;zero.captureDeblockStrength=0.0f;
+            check(on.validate().empty()&&!settings.sameVideoConfiguration(on),"MJPEG clean-up switch rebuilds the graph");
+            check(on.sameVideoConfiguration(stronger)&&!on.sameActiveVideoParameters(stronger),"MJPEG clean-up strength is a live edit");
+            check(settings.sameVideoConfiguration(zero)&&settings.sameActiveVideoParameters(zero),"MJPEG clean-up at strength 0 equals off");
+            for(float bad:{-0.1f,1.1f,std::numeric_limits<float>::quiet_NaN()}){
+                on.captureDeblockStrength=bad;check(!on.validate().empty(),"MJPEG clean-up strength outside 0..1 is rejected");
+            }
+        }
         for(auto mode:{engine::CaptureAudioIngress::Auto,engine::CaptureAudioIngress::PcmOnly,engine::CaptureAudioIngress::BitstreamPreferred}){
             settings.captureAudio=mode;
             check(settings.validate().empty(),"capture audio ingress modes validate");

@@ -2076,6 +2076,7 @@ sink::CaptureAudioState CaptureCardSource::audioState()const{
 }
 bool CaptureCardSource::open(const SourceOpenDesc& desc){return configure(desc)&&start();}
 bool CaptureCardSource::compressedVideo()const{return p_->compressedPath;}
+bool CaptureCardSource::mjpegVideo()const{return p_->compressedPath&&p_->codec==CaptureCodec::Mjpeg;}
 bool CaptureCardSource::configureDeckLink(const SourceOpenDesc& desc){
     auto& p=*p_;CaptureSelection selection;if(!parseCapturePath(desc.path,selection))return false;
     const auto formats=formatsByPath(selection.videoPath);

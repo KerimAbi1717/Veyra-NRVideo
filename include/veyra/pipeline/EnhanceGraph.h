@@ -15,6 +15,7 @@
 #include "veyra/pipeline/SmartSr.h"
 #include "veyra/pipeline/NrTemporalPass.h"
 #include "veyra/pipeline/NrHoldPass.h"
+#include "veyra/pipeline/CaptureDeblockPass.h"
 #include "veyra/pipeline/NrReuse.h"
 #include "veyra/pipeline/NrReusePass.h"
 #include "veyra/pipeline/FramePacket.h" // ColorDescription, for the HDR display metadata
@@ -266,6 +267,15 @@ struct EnhanceGraphDesc {
     // without it. See shaders/NrHold.hlsl.
     float nrHoldStrength=0.0f;
     float nrHoldTolerance=0.02f;
+    // The source is a capture card sending JPEG pictures, decoded to 8-bit NV12.
+    bool mjpegInput=false;
+    bool captureDeblock=false;
+    float captureDeblockStrength=0.7f;
+    // With every effect off the graph is a passthrough and stays one.
+    bool captureDeblockActive() const {
+        return mjpegInput&&captureDeblock&&captureDeblockStrength>0&&(enableNr||enableSr||enableFg)&&
+            !ngxCoreOnly&&!stillImage&&!rgbInput&&!yuy2Input&&!packedInput&&!wideYuvInput();
+    }
     // NR inference reuse (NrReuse.h). Only the realtime preview builder sets
     // nrReusePreview; export, image and diagnostic graphs leave it false and
     // infer every frame whatever nrReuse says. Off creates no reuse pass.
@@ -1261,6 +1271,7 @@ private:
     // setting is non-zero; a default (0) session never allocates it and the
     // dispatch is skipped, so the disabled path is unchanged.
     std::unique_ptr<NrHoldPass> nrHoldPass_;
+    std::unique_ptr<CaptureDeblockPass> captureDeblock_;
     // NR inference reuse: constructed only for a preview graph that asked for
     // it and whose NR chain qualifies (createNrReusePass), so every other
     // graph records exactly the commands it did before.

@@ -963,6 +963,29 @@ void QmlPlayerBridge::setCaptureFlipVertical(bool value) {
     if(impl_->commit(std::move(s))){impl_->prefs["captureFlipVertical"]=value;if(!impl_->savePrefs())emit notice(tr("采集设置保存失败，请检查配置目录是否可写"),true);}
     emit settingsChanged();
 }
+bool QmlPlayerBridge::captureDeblock() const { return settings().captureDeblock; }
+void QmlPlayerBridge::setCaptureDeblock(bool value) {
+    auto s = settings();
+    if (s.captureDeblock == value) return;
+    s.captureDeblock = value;
+    if (!impl_->commit(std::move(s))) return;
+    impl_->prefs[QStringLiteral("captureDeblock")] = value;
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "capture deblock switch not saved");
+    emit settingsChanged();
+}
+double QmlPlayerBridge::captureDeblockStrength() const { return double(settings().captureDeblockStrength); }
+void QmlPlayerBridge::setCaptureDeblockStrength(double value) {
+    if (!std::isfinite(value) || value < 0 || value > 1) return;
+    auto s = settings();
+    if (s.captureDeblockStrength == float(value)) return;
+    s.captureDeblockStrength = float(value);
+    if (!impl_->commit(std::move(s))) return;
+    impl_->prefs[QStringLiteral("captureDeblockStrength")] = value;
+    // A slider sends many values; write the file once it rests.
+    if (impl_->prefsSaveTimer) impl_->prefsSaveTimer->start();
+    else if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "capture deblock strength not saved");
+    emit settingsChanged();
+}
 
 // --- screen capture ----------------------------------------------------------
 namespace {

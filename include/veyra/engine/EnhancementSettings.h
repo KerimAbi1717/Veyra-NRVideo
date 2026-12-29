@@ -615,6 +615,13 @@ struct EnhancementSettings {
     // tuned against (see shaders/NrHold.hlsl).
     float nrHoldStrength=0.0f;
     float nrHoldTolerance=0.02f;
+    // MJPEG capture only: clean JPEG block borders, ringing and flat-area noise on the
+    // decoded planes before every effect (shaders/CaptureDeblock.hlsl). Off is the
+    // default and allocates and dispatches nothing. A shell preference, not part of the
+    // preset format. The switch rebuilds the graph; the strength (0..1) is live.
+    bool captureDeblock=false;
+    float captureDeblockStrength=0.7f;
+    bool captureDeblockOn() const {return captureDeblock&&captureDeblockStrength>0;}
     // Preview only; see NrReuseMode. Off by default.
     NrReuseMode nrReuse=NrReuseMode::Off;
     pipeline::NrSizePolicy nrPolicy=pipeline::NrSizePolicy::Realtime;
@@ -763,6 +770,7 @@ struct EnhancementSettings {
             active.additionalBeauty[i]=i<additionalBeautyCount?additionalBeauty[i].active():BeautySettings{};
         if(!beautyEnabled())active.beautyDetection=defaults.beautyDetection;
         if(nrHoldStrength==0)active.nrHoldTolerance=defaults.nrHoldTolerance;
+        if(!captureDeblockOn()){active.captureDeblock=false;active.captureDeblockStrength=defaults.captureDeblockStrength;}
         if(!nr)active.nrReuse=defaults.nrReuse;
         if(!hdrCurve.enabled){
             active.hdrCurve=defaults.hdrCurve;
@@ -880,6 +888,7 @@ struct EnhancementSettings {
             video.nrHoldStrength=target.nrHoldStrength;
             video.nrHoldTolerance=target.nrHoldTolerance;
         }
+        if(video.captureDeblock==target.captureDeblock)video.captureDeblockStrength=target.captureDeblockStrength;
         if(video.residual.correction.enabled==target.residual.correction.enabled&&
            video.residual.correction.usesHistory()==target.residual.correction.usesHistory()){
             video.residual=target.residual;
@@ -945,6 +954,7 @@ struct EnhancementSettings {
         // a relative box-luma delta, so anything above 1 would hold every pixel.
         if(!range(nrHoldStrength,1))return "output stabiliser strength out of range";
         if(!range(nrHoldTolerance,1))return "output stabiliser tolerance out of range";
+        if(!range(captureDeblockStrength,1))return "capture deblock strength out of range";
         if(!validNrReuseMode(nrReuse))return "invalid NR inference reuse mode";
         if(!range(model.intensity,1)||!range(model.tone,1)||!range(model.structure,1))return "model parameter out of range";
         if(model.skin!=-1&&!range(model.skin,2))return "skin parameter out of range";
