@@ -2204,6 +2204,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             const auto dedupContent=[](ContentRate content){return content!=ContentRate::Transport&&!isCaptureHalfRate(content);};
             // CPU frames are compared here; capture-card frames arrive numbered by the callback.
             pipeline::PictureReference enginePictures{2};
+            pipeline::CompressedRepeatDetector mjpegRepeats; // VEYRA_LATENCY_MJPEG_PHASE
             unsigned dedupRepeatMax8=0;uint64_t dedupRepeatMaxOver=0,dedupNewMinOver=UINT64_MAX;
             FrameLineageTracker lineageTracker;
             auto completedProcessing=[&](pipeline::FrameIdentity id){std::lock_guard lock(mutex_);if(snapshot_.applied.revision==id.settingsRevision)++snapshot_.processedCompleted;};
@@ -4823,12 +4824,19 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     if(contentInterval>0)pkt.duration={contentInterval,10000000};
                 }else if(halfRate&&!rereadCached){
                     const auto interval=capturePeriod;
-                    const auto* upload=pipeline::captureUploadFrame(frame);
+                    auto* upload=pipeline::captureUploadFrame(frame);
                     const uint64_t* picture=upload&&upload->pictureValid?&upload->pictureId:nullptr;
                     // Fallback to engine-side picture comparison whenever the source
                     // didn't attach a callback picture ID (e.g. compressed MJPEG/H.264,
                     // screen capture, or test replay) (#401).
                     pipeline::PictureReference::Result replayPicture;
+                    // Upload-backed MJPEG has neither: without this the 60->30 grid can
+                    // stay on second copies, 16.7 ms late (CompressedRepeat.h, opt-in).
+                    if(!picture&&upload&&!upload->blockSums.empty()){
+                        const auto seen=mjpegRepeats.observe(upload->blockSums);
+                        replayPicture.id=seen.id;replayPicture.repeat=seen.repeat;replayPicture.over=seen.changed;
+                        picture=&replayPicture.id;
+                    }
                     if(!picture&&pipeline::captureFramePicture(frame,enginePictures,gd.packedInput==6||gd.packedInput==7,replayPicture))
                         picture=&replayPicture.id;
                     const auto shifts=captureSampler.shifts();

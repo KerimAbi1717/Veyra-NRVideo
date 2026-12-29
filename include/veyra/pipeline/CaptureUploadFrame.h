@@ -28,6 +28,7 @@
 //    whole driver sample with the last new picture (PictureCompare.h) and tags
 //    the frame with a picture number, for the same reason: the engine decides
 //    on repeats without touching the upload buffer.
+#include "veyra/pipeline/CompressedRepeat.h"
 #include "veyra/pipeline/PictureCompare.h"
 #include <d3d12.h>
 #include <wrl/client.h>
@@ -73,6 +74,9 @@ struct CaptureUploadFrame {
     // Only writeCaptureFrame sets it; every other writer clears it.
     uint64_t contentPictureId = 0;
     bool contentDirect = false, contentFlipped = false;
+    // Opt-in MJPEG 60->30 phase (CompressedRepeat.h): block sums of the decoded
+    // picture, written by the decode worker, consumed by the engine; empty = none.
+    std::vector<uint16_t> blockSums;
     uint64_t fallbacks = 0;
 
     // Last GPU list that reads the upload buffer (set by the graph).
@@ -91,6 +95,12 @@ inline CaptureUploadFrame* captureUploadFrame(const AVFrame* frame) {
     if (!frame || !frame->opaque_ref || frame->opaque_ref->size != sizeof(CaptureUploadFrame)) return nullptr;
     auto* info = reinterpret_cast<CaptureUploadFrame*>(frame->opaque_ref->data);
     return info->magic == CaptureUploadFrame::kMagic ? info : nullptr;
+}
+
+// VEYRA_LATENCY_MJPEG_PHASE=1: give the 60->30 sampler picture numbers on MJPEG.
+inline bool mjpegPhaseEnabled() {
+    static const bool enabled = [] { wchar_t v[2]{}; return GetEnvironmentVariableW(L"VEYRA_LATENCY_MJPEG_PHASE", v, 2) == 1 && v[0] == L'1'; }();
+    return enabled;
 }
 
 // Bytes per plane-0 pixel for a format this header can back; 0 = unsupported.
@@ -158,7 +168,7 @@ inline void selectCaptureUploadTarget(AVFrame& frame) {
     auto* info = captureUploadFrame(&frame);
     if (!info) return;
     uint8_t* base = info->mapped;
-    info->direct = true; info->proxyValid = false; info->pictureValid = false;
+    info->direct = true; info->proxyValid = false; info->pictureValid = false; info->blockSums.clear();
     if (info->gpuBusy()) {
         if (!info->cpu) { info->cpu = static_cast<uint8_t*>(av_malloc(size_t(info->bytes))); if (info->cpu) std::memset(info->cpu, 0, size_t(info->bytes)); }
         if (info->cpu) { base = info->cpu; info->direct = false; ++info->fallbacks; }
@@ -174,7 +184,7 @@ inline void useCaptureUploadCpuPlanes(AVFrame& frame) {
     if (!info) return;
     if (!info->cpu) { info->cpu = static_cast<uint8_t*>(av_malloc(size_t(info->bytes))); if (info->cpu) std::memset(info->cpu, 0, size_t(info->bytes)); }
     if (!info->cpu) return;
-    info->direct = false; info->proxyValid = false; info->pictureValid = false; info->contentPictureId = 0;
+    info->direct = false; info->proxyValid = false; info->pictureValid = false; info->contentPictureId = 0; info->blockSums.clear();
     frame.data[0] = info->cpu;
     if (info->planes == 2) frame.data[1] = info->cpu + info->chromaOffset;
 }
