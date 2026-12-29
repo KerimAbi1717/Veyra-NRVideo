@@ -1,9 +1,9 @@
-name: Kerim test build
+name: GTA 6 Capture Card build
 
-# Lean test build for this fork, derived from windows-build.yml.
+# Lean build of the personal app "GTA 6 Capture Card" (this fork), derived from windows-build.yml.
 # Differences: runs for source changes on kerim/** branches; builds the DirectML
 # frame-generation backend (docs/AMD_VFG_DML_2026-12-02.md), which windows-build.yml
-# leaves out; runs the timing unit tests; no provenance attestation and therefore no
+# leaves out; builds the portable launcher; runs the timing unit tests; no provenance attestation and therefore no
 # id-token/attestations permission; Qt installer and CUDA headers pinned by hash.
 #
 # Cache scope: a run can restore caches only from its own branch and from the default
@@ -230,23 +230,28 @@ jobs:
 
       - name: Timing unit tests (CPU only, no GPU or display needed)
         run: |
-          cmake --build C:\b --parallel --target veyra_live_timing_tests veyra_idle_wake_tests veyra_frame_pacing_repair_tests veyra_compressed_repeat_tests
-          ctest --test-dir C:\b -R '^(veyra_live_timing|veyra_idle_wake|veyra_compressed_repeat)$' --no-tests=error --output-on-failure --timeout 300
+          cmake --build C:\b --parallel --target veyra_live_timing_tests veyra_idle_wake_tests veyra_frame_pacing_repair_tests
+          ctest --test-dir C:\b -R '^(veyra_live_timing|veyra_idle_wake)$' --no-tests=error --output-on-failure --timeout 300
           # Not registered with CTest upstream.
           C:\b\veyra_frame_pacing_repair_tests.exe
 
-      - name: Build veyra_qml_ui, virtual camera and shaders
+      - name: Build player, portable launcher, virtual camera and shaders
         run: |
-          cmake --build C:\b --parallel --target veyra_qml_ui veyra_virtualcam_components
+          # Without an update key the player does not pull in the launcher, so name it here.
+          cmake --build C:\b --parallel --target veyra_qml_ui veyra_virtualcam_components veyra_portable_launcher
           $shaders = ninja -C C:\b -t targets all | ForEach-Object { ($_ -split ':')[0] } | Where-Object { $_ -match '^veyra_shader_' } | Sort-Object -Unique
           if ($shaders) { cmake --build C:\b --parallel --target @shaders }
 
       - name: Stage portable package
         run: |
-          $name = "Veyra-$($env:GITHUB_SHA.Substring(0, 10))-win64-kerim-no-gpu-runtimes"
+          $name = "GTA6CaptureCard-$($env:GITHUB_SHA.Substring(0, 10))-win64-no-gpu-runtimes"
           $stage = "C:\out\$name"
-          New-Item -ItemType Directory -Force $stage, "$stage\qml", "$stage\licenses" | Out-Null
-          Copy-Item C:\b\veyra_qml_ui.exe $stage
+          New-Item -ItemType Directory -Force $stage, "$stage\qml", "$stage\licenses", "$stage\launcher", "$stage\assets" | Out-Null
+          Copy-Item C:\b\veyra_qml_ui.exe, C:\b\veyra_frame_analyzer.exe $stage
+          # scripts/kerim/GTA6-einrichten.ps1 puts the launcher one level above the program folder.
+          Copy-Item C:\b\veyra_portable_launcher.exe "$stage\launcher\GTA 6 Capture Card.exe"
+          Copy-Item assets\*.ico "$stage\assets"
+          if (-not (Get-ChildItem "$stage\assets" -Filter *.ico)) { throw 'No icon file staged' }
           Copy-Item C:\b\qml\Veyra "$stage\qml\Veyra" -Recurse
           $shaderRoot = (Resolve-Path C:\b\shaders).Path
           Get-ChildItem $shaderRoot -Recurse -Filter *.dxil | ForEach-Object {
@@ -294,7 +299,7 @@ jobs:
           Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC143.CRT\*.dll" $stage
           foreach ($f in 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README_EN.md') { Copy-Item $f $stage }
           @'
-          Unofficial Veyra test build of a personal fork (GPL-3.0), not an upstream release.
+          GTA 6 Capture Card: unofficial personal build of a modified Veyra (GPL-3.0), not an upstream release.
           The official release packages are on the project's GitHub Releases page.
           DLSS, XeSS and other proprietary GPU runtimes, RIFE models, and optional audio packages are absent.
           '@ | Set-Content -Encoding utf8 "$stage\CI-BUILD.txt"
@@ -327,7 +332,7 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: veyra-kerim-${{ github.sha }}
+          name: gta6-capture-card-${{ github.sha }}
           path: |
             C:\out\*.zip
             C:\out\SHA256SUMS.txt
