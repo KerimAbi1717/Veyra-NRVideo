@@ -535,6 +535,8 @@ struct QmlPlayerBridge::Impl {
     };
     std::future<CaptureQuery> captureQuery;
     std::optional<CaptureQueryRequest> captureNextQuery;
+    bool captureFirstStart = false;    // the start tile is setting up a card nobody chose yet
+    bool captureKeepSettings = false;  // next capture start keeps the settings (recovery after a GPU failure)
     bool captureBusy = false, captureListed = false;
     bool captureDriverSettingsOpen = false;
     bool captureQueryTimedOut = false;

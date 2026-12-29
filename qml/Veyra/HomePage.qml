@@ -1,7 +1,6 @@
-// 首页, rebuilt from the design (pages-a.js PAGES.home + pages.css .home).
-//
-// The design is: a large logo, a two-line greeting, a 4-up grid of source cards
-// (164x124 each), a "continue last capture" row, and a row of recent chips.
+// Start page of the capture build: one large tile starts the capture card, below it the two
+// built-in modes (values: veyra/engine/CaptureRecipe.h, applied by the bridge, never here) and
+// the FPS switch. Every other source is one click away under "Weitere Quellen".
 // The logo in the dock returns here; there is no other home affordance.
 import QtQuick
 import QtQuick.Controls
@@ -16,13 +15,9 @@ VPage {
     readonly property Item onboardingEntry: guideEntry
     readonly property alias sourceViewport: homeScroll
     readonly property bool compact: height < 500
-    function captureCard() {
-        for (let i = 0; i < sourceCards.count; ++i) {
-            const slot = sourceCards.itemAt(i)
-            if (slot && slot.modelData.act === "capture") return slot.card
-        }
-        return null
-    }
+    // The onboarding guide points at the control that opens the capture dialog.
+    function captureCard() { return formatButton }
+    property bool sourcesOpen: false
     // The coffee line under the title: Main opens 设置 → 赞助作者.
     signal requestSponsor()
     // Main.qml keeps the home logo / wordmark hidden while the startup intro flies a
@@ -156,7 +151,7 @@ VPage {
                 Layout.alignment: Qt.AlignHCenter
                 visible: !Theme.dusk                    // the dusk wordmark says it
                 opacity: root.introHold ? 0 : 1
-                text: "Veyra · Kerim"
+                text: Theme.appName || "GTA 6 Capture Card"
                 color: Theme.t1
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fsH1
@@ -164,29 +159,25 @@ VPage {
             }
         }
 
-        // Kerim edition: one large tile starts the capture card with its last settings.
+        // The start tile: the last capture session, or on a first start the only card found.
         Rectangle {
             id: resume
             objectName: "home-resume"
             Layout.alignment: Qt.AlignHCenter
-            readonly property var last: veyra.lastSource
-            // The capture card always comes first; any other source is the fallback.
             readonly property bool capture: veyra.hasCaptureSession === true
-            readonly property bool ready: capture || last.kind !== undefined
+            readonly property bool live: veyra.running === true && veyra.sourceKind === "capture"
+            readonly property bool searching: !capture && !live && veyra.captureQueryBusy === true
             readonly property var parts: capture ? String(veyra.captureSessionSummary || "").split(" · ") : []
             readonly property string format: (parts[1] || "").replace(/\.0+ fps/, " FPS").replace(" x ", " × ")
             readonly property bool mjpeg: capture && String(veyra.preferences.captureFormatLabel || "").indexOf("MJPEG") >= 0
             function start() {
-                veyra.logUi("ui-source", "kerim start ready=" + ready)
-                // Unknown (older) settings are replaced by the recommended profile first.
-                if (capture && modes.mode === "") modes.apply("clean", modes.profiles.clean)
-                if (capture) veyra.resumeCaptureSession()
-                else if (ready) veyra.resumeLastSource()
-                else veyra.openCaptureDialog()
+                veyra.logUi("ui-source", "start tile session=" + capture + " live=" + live)
+                if (live) root.requestPage("pro")
+                else if (!searching) veyra.startCapture()
             }
-            implicitWidth: Math.min(srcGrid.width, 692)
-            implicitHeight: root.compact ? 64 : 112
-            radius: 18
+            implicitWidth: Math.max(280, Math.min(760, root.width - 48))
+            implicitHeight: root.compact ? 76 : 148
+            radius: 20
             border.width: activeFocus ? 2 : 1
             border.color: activeFocus || heroHover.hovered ? Theme.accent : Theme.stroke2
             gradient: Gradient {
@@ -199,6 +190,7 @@ VPage {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: heroTitle.text
+            Accessible.description: heroSub.text
             Accessible.onPressAction: start()
             function activationKey(key) { return key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space }
             Keys.onShortcutOverride: event => { if (activationKey(event.key)) event.accepted = true }
@@ -211,119 +203,71 @@ VPage {
             TapHandler { id: heroTap; gesturePolicy: TapHandler.WithinBounds; onTapped: resume.start() }
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: root.compact ? 14 : 24
-                anchors.rightMargin: root.compact ? 14 : 24
-                spacing: 20
+                anchors.leftMargin: root.compact ? 14 : 30
+                anchors.rightMargin: root.compact ? 14 : 28
+                spacing: root.compact ? 14 : 24
                 Rectangle {
-                    implicitWidth: root.compact ? 40 : 60; implicitHeight: implicitWidth; radius: width / 2
+                    implicitWidth: root.compact ? 44 : 80; implicitHeight: implicitWidth; radius: width / 2
                     color: Theme.accent
-                    VIcon { anchors.centerIn: parent; name: "playfill"; filled: true; size: root.compact ? 16 : 24; color: Theme.accentInk }
+                    VIcon { anchors.centerIn: parent; name: "playfill"; filled: true; size: root.compact ? 18 : 32; color: Theme.accentInk }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: root.compact ? 2 : 6
                     Text {
                         id: heroTitle
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        text: !resume.ready ? "Capture-Karte einrichten"
-                            : resume.capture ? resume.parts[0] + " starten" : "Weiter, wo du warst"
+                        text: resume.live ? "Zurück zum Bild" : resume.searching ? "Karte wird gesucht …" : "Spielen"
                         color: Theme.t1
                         font.family: Theme.fontUi
-                        font.pixelSize: root.compact ? 15 : 21
+                        font.pixelSize: root.compact ? 17 : 28
                         font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
                     }
                     Text {
+                        id: heroSub
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        text: !resume.ready ? "Gerät und Format auswählen"
-                            : resume.capture ? ("Modus: " + modes.label(modes.mode || "clean") + "  ·  " + (resume.format || "letztes Format")) + (resume.mjpeg ? "  ·  MJPEG" : "")
-                            : resume.last.summary || ""
+                        text: resume.capture
+                            ? resume.parts[0] + (resume.format ? "  ·  " + resume.format : "") + (resume.mjpeg ? "  ·  MJPEG" : "")
+                            : "Erkennt deine Capture-Karte und nimmt 1080p mit 60 FPS"
                         color: Theme.t2
                         font.family: Theme.fontUi
                         font.pixelSize: Theme.fsBody
                     }
                 }
                 VButton {
+                    id: formatButton
                     objectName: "home-capture-format"
-                    visible: resume.capture
-                    text: "Format ändern"
+                    text: resume.capture ? "Format ändern" : "Selbst auswählen"
                     iconName: "sliders"
-                    tip: resume.mjpeg ? "Aktuell MJPEG. Falls deine Karte NV12 oder YUY2 anbietet, kann das die Verzögerung senken." : ""
+                    tip: resume.mjpeg ? "Aktuell MJPEG. Falls deine Karte NV12 oder YUY2 mit 60 FPS anbietet, kann das die Verzögerung senken." : ""
                     onClicked: veyra.openCaptureDialog()
                 }
             }
         }
 
-        // Kerim edition: capture profiles for the PS5 through the capture card.
-        //   gta6   30 FPS games: the doubled 60 Hz frames become 30 real + 30 generated ones
-        //   direct 60 FPS games: every real frame, nothing generated
-        //   old    the setup this copy came with
-        // gta6 / direct skip NR and keep the 1440p super-resolution result (old shrank it back
-        // to 1080p). Nothing changes until one is picked.
+        // The two built-in modes. The bridge says which one the current settings are; an empty
+        // answer means they were changed on another page.
         ColumnLayout {
             id: modes
-            visible: resume.capture
             Layout.alignment: Qt.AlignHCenter
-            spacing: 6
-            // content: 5 = 60 to 30 that finds repeated frames, 6 = fixed every second frame.
-            // smooth: fills the 50 ms gap when the console game itself drops a frame (+16.7 ms).
-            // tier: 1 medium, 2 high, 3 high + medium. guard (FG anti-flicker + edge repair) stays off:
-            // it sharpened only generated frames (hair shimmer) and rewrote 205 px at both sides.
-            // nr null: keep Kerim's own NR switch.
-            // hud: the engine's fixed HUD lock. It finds the minimap frame; at 2X with the high
-            // model the map moves on its own, at 3X it shows the nearest real frame.
-            readonly property var profiles: ({
-                clean: { fg: true, mult: 2, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 2, latency: 1, flicker: false, hud: true, denoise: false, text: "2X · beste Zwischenbilder, Kartenschutz" },
-                test: { fg: true, mult: 2, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 2, latency: 1, flicker: true, hud: true, denoise: false, text: "TEST · wie flüssig, plus Flimmerschutz ohne Schärfung" },
-                triple: { fg: true, mult: 3, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 1, latency: 1, flicker: false, hud: true, denoise: false, text: "3X · 90 Bilder, Karte aus echten Bildern" },
-                gta6: { fg: true, mult: 2, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 1, latency: 1, flicker: false, hud: true, denoise: false, text: "2X · schnelle Zwischenbilder, niedrigste Verzögerung" },
-                direct: { fg: false, mult: 2, content: 0, smooth: false, nr: false, out: 0, perf: true, tier: 1, latency: 1, flicker: false, hud: false, denoise: false, text: "Alle 60 echten Bilder, scharf in 1440p, wenig Verzögerung" },
-                old: { fg: true, mult: 2, content: 6, smooth: false, nr: true, out: 1, perf: true, tier: 3, latency: 0, flicker: false, hud: false, denoise: true, text: "Deine alten Einstellungen, ohne Verbesserungen" }
-            })
-            readonly property string mode: {
-                for (const id of ["clean", "test", "triple", "gta6", "direct", "old"]) {
-                    const p = profiles[id]
-                    if (veyra.srEnabled === true && veyra.fgEnabled === p.fg && veyra.contentRate === p.content
-                        && (p.nr === null || veyra.nrAnyEnabled === p.nr) && veyra.srOutput === p.out && veyra.vfgQuality === p.tier
-                        && veyra.latencyProfile === p.latency && veyra.fgAntiFlicker === p.flicker
-                        && veyra.edgeRepair === false && veyra.fgSmooth === p.smooth
-                        && veyra.vfgPerfOptimized === p.perf && veyra.hudLock === p.hud && (!p.fg || veyra.fgMultiplier === p.mult)
-                        && veyra.videoDenoiseEnabled === p.denoise) return id
-                }
-                return ""
-            }
-            readonly property var options: [{ id: "clean", label: "GTA 6 flüssig" }, { id: "test", label: "GTA 6 Test" }, { id: "triple", label: "GTA 6 · 3X" }, { id: "gta6", label: "GTA 6 schnell" }, { id: "direct", label: "60-FPS-Spiele" }, { id: "old", label: "Wie vorher" }]
-            function label(id) {
-                for (const o of options) if (o.id === id) return o.label
-                return ""
-            }
+            spacing: root.compact ? 6 : 10
+            readonly property string mode: veyra.captureRecipe || ""
+            readonly property bool custom: mode === ""
+            // The MJPEG filter belongs to its own part of the bridge; without it the mode is greyed.
+            readonly property bool deblock: typeof veyra.captureDeblock !== "undefined"
+            readonly property var options: [
+                { id: "schnell", label: "Schnell" },
+                { id: "schnell-koernung", label: "Schnell · weniger Körnung", disabled: !deblock }
+            ]
+            function label(id) { return id === "schnell-koernung" ? options[1].label : options[0].label }
             function pick(id) {
-                const p = profiles[id]
-                if (!p) return
-                if (id !== mode) apply(id, p)
-                // One click is enough: choosing a mode also starts the capture card.
-                if (veyra.running !== true) resume.start()
-            }
-            function apply(id, p) {
-                veyra.logUi("ui-kerim-mode", id)
-                veyra.srEnabled = true
-                veyra.vfgPerfOptimized = p.perf
-                veyra.vfgQuality = p.tier
-                veyra.latencyProfile = p.latency // 1 = ultra low, 0 = balanced
-                if (p.fg) veyra.fgMultiplier = p.mult
-                veyra.fgEnabled = p.fg
-                veyra.contentRate = p.content
-                veyra.fgSmooth = p.smooth
-                if (p.nr !== null) veyra.nrEnabled = p.nr
-                veyra.srOutput = p.out
-                veyra.fgAntiFlicker = p.flicker
-                veyra.edgeRepair = false
-                veyra.hudLock = p.hud
-                veyra.videoDenoiseEnabled = p.denoise
+                veyra.logUi("ui-capture-mode", id)
+                veyra.applyCaptureRecipe(id)
             }
             VSeg {
-                objectName: "home-kerim-mode"
+                objectName: "home-capture-mode"
                 Layout.alignment: Qt.AlignHCenter
                 options: modes.options
                 current: modes.mode
@@ -331,11 +275,40 @@ VPage {
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                visible: !root.compact
-                text: (modes.mode ? modes.profiles[modes.mode].text : "Alte Einstellungen gefunden, Start nimmt GTA 6 flüssig") + "  ·  Klick auf einen Modus startet direkt"
+                visible: !modes.custom && !root.compact
+                text: modes.mode === "schnell-koernung" ? "Wie Schnell, glättet zusätzlich die Blockkanten im MJPEG-Bild"
+                    : "60 Bilder pro Sekunde aus 30, 1440p, kurze Verzögerung"
                 color: Theme.t2
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fsSmall
+            }
+            RowLayout {
+                objectName: "home-custom-settings"
+                Layout.alignment: Qt.AlignHCenter
+                visible: modes.custom
+                spacing: 12
+                ColumnLayout {
+                    spacing: 2
+                    Text {
+                        text: "Eigene Einstellungen"
+                        color: Theme.t1
+                        font.family: Theme.fontUi
+                        font.pixelSize: Theme.fsBody
+                        font.weight: Font.Medium
+                    }
+                    Text {
+                        visible: !root.compact
+                        text: "Gelten bis zum nächsten Start, der nimmt „" + modes.label(veyra.captureRecipeChoice) + "“"
+                        color: Theme.t2
+                        font.family: Theme.fontUi
+                        font.pixelSize: Theme.fsSmall
+                    }
+                }
+                VButton {
+                    objectName: "home-mode-reset"
+                    text: "Zurück zu Schnell"
+                    onClicked: modes.pick("schnell")
+                }
             }
             // The engine's own counter, drawn into the picture: no extra window over the video.
             RowLayout {
@@ -358,10 +331,20 @@ VPage {
             }
         }
 
+        VButton {
+            objectName: "home-more-sources"
+            Layout.alignment: Qt.AlignHCenter
+            ghost: true
+            text: "Weitere Quellen"
+            trailingIcon: root.sourcesOpen ? "minus" : "plus"
+            onClicked: root.sourcesOpen = !root.sourcesOpen
+        }
+
         // .srcgrid: 164px cards, gap 12. Six cards since PC and Xbox streaming (1044 wide,
         // fits a 1280 window); a narrower window wraps them onto a second row.
         Flow {
             id: srcGrid
+            visible: root.sourcesOpen
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Math.min(1044, root.width - 48)
             spacing: root.compact ? 8 : 12
@@ -520,13 +503,16 @@ VPage {
         }
 
         Row {
+            id: sourceButtons
+            visible: root.sourcesOpen
             Layout.alignment: Qt.AlignHCenter
             spacing: 10
+            readonly property var last: veyra.lastSource || ({})
             VButton {
                 objectName: "home-resume-last"
-                visible: resume.capture && resume.last.kind !== undefined && resume.last.kind !== "capture"
+                visible: sourceButtons.last.kind !== undefined && sourceButtons.last.kind !== "capture"
                 text: qsTr("继续上次"); iconName: "play"
-                tip: resume.last.summary || ""
+                tip: sourceButtons.last.summary || ""
                 maxTextWidth: 220
                 onClicked: veyra.resumeLastSource()
             }
@@ -557,7 +543,7 @@ VPage {
             Layout.preferredWidth: srcGrid.width
             implicitHeight: recent.height
             Layout.preferredHeight: implicitHeight
-            visible: veyra.recentFiles.length > 0
+            visible: root.sourcesOpen && veyra.recentFiles.length > 0
             Flow {
                 id: recent
                 anchors.left: parent.left

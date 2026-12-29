@@ -725,6 +725,11 @@ class QmlPlayerBridge : public QObject {
     // "continue" row. Absent until one exists: nothing is invented.
     Q_PROPERTY(bool hasCaptureSession READ hasCaptureSession NOTIFY mediaStateChanged)
     Q_PROPERTY(QString captureSessionSummary READ captureSessionSummary NOTIFY mediaStateChanged)
+    // Built-in capture modes (veyra/engine/CaptureRecipe.h): "schnell" and "schnell-koernung".
+    // captureRecipe is the mode the current settings are, empty for the user's own settings;
+    // captureRecipeChoice is the one the next capture start applies.
+    Q_PROPERTY(QString captureRecipe READ captureRecipe NOTIFY settingsChanged)
+    Q_PROPERTY(QString captureRecipeChoice READ captureRecipeChoice NOTIFY preferencesChanged)
     Q_PROPERTY(QString colorStatus READ colorStatus NOTIFY mediaStateChanged)
     Q_PROPERTY(QString videoHdrStatus READ videoHdrStatus NOTIFY mediaStateChanged)
     Q_PROPERTY(bool hdrOutputActive READ hdrOutputActive NOTIFY mediaStateChanged)
@@ -1610,6 +1615,9 @@ public:
     void setSelectedAudioTrack(int index);
     bool hasCaptureSession() const;
     QString captureSessionSummary() const;
+    QString captureRecipe() const;
+    QString captureRecipeChoice() const;
+    bool captureRecipeActive() const;
     QString colorStatus() const;
     QString videoHdrStatus() const;
     bool hdrOutputActive() const;
@@ -1735,6 +1743,9 @@ public:
     Q_INVOKABLE void openCaptureDialog();
     // Reopens the last capture session with the same device and format.
     Q_INVOKABLE void resumeCaptureSession();
+    Q_INVOKABLE bool applyCaptureRecipe(const QString& id);
+    // The start tile: the last session, or on a first start the only capture card at 1080p60.
+    Q_INVOKABLE void startCapture();
     Q_INVOKABLE void openPs5Dialog();
     Q_INVOKABLE void openScreenCaptureDialog();
     Q_INVOKABLE void openAudioDialog();
@@ -2023,6 +2034,7 @@ private:
     bool importM3uFileInternal(const QString& path, bool autoPlayFirst, bool startupFullscreen);
     bool importM3uUrlInternal(const QString& address, bool autoPlayFirst, bool fallbackDirectStream, bool startupFullscreen);
     void resumeCaptureSession(bool startupFullscreen);
+    void continueFirstCapture(int kind);
     bool startCaptureSession(bool startupFullscreen);
     bool ps5Connect(bool startupFullscreen);
     bool acceptSourceRequest(bool startupFullscreen);

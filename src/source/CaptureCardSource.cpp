@@ -1195,11 +1195,12 @@ struct CaptureCardSource::Impl:ISampleGrabberCB {
     // backend (software MJPEG / D3D12VA for H.264/HEVC/AV1/VP9), then hand the
     // result to the mailbox. No source lock is held during decoding.
     void mjpegLoop(CaptureCompressedDecoder& decoder){
-        // VEYRA_LATENCY_DECODE_MMCSS=1: schedule MJPEG decoding like the callback that
-        // feeds it; its tail sets the learned pair phase (LivePairLatency, P95).
+        // Schedule MJPEG decoding like the callback that feeds it; its tail sets the learned
+        // pair phase (LivePairLatency, P95). On in the measured "Schnell" run, so on by default
+        // (docs/SCHNELL_MODUS.md); VEYRA_LATENCY_DECODE_MMCSS=0 turns it off.
         struct Mmcss{HANDLE handle=nullptr;~Mmcss(){if(handle)AvRevertMmThreadCharacteristics(handle);}} mmcss;
         wchar_t boost[2]{};
-        if(GetEnvironmentVariableW(L"VEYRA_LATENCY_DECODE_MMCSS",boost,2)==1&&boost[0]==L'1'){
+        if(GetEnvironmentVariableW(L"VEYRA_LATENCY_DECODE_MMCSS",boost,2)!=1||boost[0]!=L'0'){
             DWORD index=0;mmcss.handle=AvSetMmThreadCharacteristicsW(L"Pro Audio",&index);
             log::info("capture-decode",std::format("MJPEG decode worker MMCSS active={}",mmcss.handle!=nullptr));
         }
