@@ -122,9 +122,6 @@ struct CaptureCompressedDecoder::Impl {
             }
         }
         pipeline::sampleCaptureUploadProxy(*target, frame.data[0], size_t(frame.linesize[0]), false);
-        if (pipeline::mjpegPhaseEnabled())
-            if (auto* upload = pipeline::captureUploadFrame(target))
-                pipeline::lumaBlockSums(frame.data[0], size_t(frame.linesize[0]), width, height, upload->blockSums);
         return true;
     }
 
