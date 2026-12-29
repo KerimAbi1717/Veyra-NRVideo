@@ -1277,6 +1277,17 @@ library can be relinked), HarfBuzz 14.4.0 (MIT), libpng (libpng license), zlib
 package that contains this build. No source of these libraries is committed to
 Veyra's Git. Builds without `VEYRA_LIBASS_ROOT` keep the built-in styled renderer.
 
+## libjpeg-turbo MJPEG capture decoder (2026-12-29)
+
+Builds configured with `VEYRA_JPEG_ROOT` decode MJPEG capture with
+[libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo), built unmodified
+by vcpkg (triplet `x64-windows-static`) and statically linked into
+`veyra_qml_ui.exe`. It is covered by the IJG License and the Modified (3-clause)
+BSD License. This software is based in part on the work of the Independent JPEG
+Group. The license text is `share/libjpeg-turbo/copyright` of that vcpkg install
+and must accompany every package that contains this build. Builds without
+`VEYRA_JPEG_ROOT` use FFmpeg only.
+
 ## Optional NR image correction (2026-10-05)
 
 `shaders/NrCorrection.hlsli` ports the Oklab transforms, gray-axis-continuous

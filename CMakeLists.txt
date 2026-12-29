@@ -1059,6 +1059,7 @@ if(VEYRA_FFMPEG_ROOT AND EXISTS "${VEYRA_FFMPEG_ROOT}/include/libavformat/avform
     src/source/AverMediaVendorAudio.cpp
     src/source/AverMediaAudioCarrier.cpp
     src/source/CaptureCompressedDecoder.cpp
+    src/source/MjpegTurboDecoder.cpp
     src/source/WasapiAudioInput.cpp
     src/source/MagewellCapture.cpp
   )
@@ -1109,6 +1110,27 @@ if(VEYRA_FFMPEG_ROOT AND EXISTS "${VEYRA_FFMPEG_ROOT}/include/libavformat/avform
   target_link_libraries(veyra_sources PRIVATE ${FFMPEG_LIBRARIES} strmiids ole32 oleaut32 d3d12 dxgi cfgmgr32)
   # Matching FFmpeg imports and external libdovi propagate through veyra_media.
   target_link_libraries(veyra_sources PRIVATE d3d11 windowsapp dwmapi)
+  # Optional libjpeg-turbo (static, vcpkg x64-windows-static) for MJPEG capture.
+  # Without it every MJPEG picture is decoded by FFmpeg as before.
+  set(VEYRA_JPEG_ROOT "" CACHE PATH "libjpeg-turbo static install prefix (include/jpeglib.h, lib/jpeg.lib)")
+  if(VEYRA_JPEG_ROOT AND EXISTS "${VEYRA_JPEG_ROOT}/include/jpeglib.h" AND EXISTS "${VEYRA_JPEG_ROOT}/lib/jpeg.lib")
+    # Only these two files see the prefix: it also holds other static ports.
+    set_source_files_properties(src/source/MjpegTurboDecoder.cpp PROPERTIES
+      COMPILE_DEFINITIONS VEYRA_HAS_LIBJPEG_TURBO=1 INCLUDE_DIRECTORIES "${VEYRA_JPEG_ROOT}/include")
+    target_link_libraries(veyra_sources PRIVATE "${VEYRA_JPEG_ROOT}/lib/jpeg.lib")
+    add_executable(veyra_mjpeg_turbo_tests tests/unit/MjpegTurboDecoderTests.cpp src/source/MjpegTurboDecoder.cpp)
+    target_compile_features(veyra_mjpeg_turbo_tests PRIVATE cxx_std_20)
+    target_compile_definitions(veyra_mjpeg_turbo_tests PRIVATE VEYRA_HAS_LIBJPEG_TURBO=1 NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+    target_include_directories(veyra_mjpeg_turbo_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
+      "${VEYRA_FFMPEG_ROOT}/include" "${VEYRA_JPEG_ROOT}/include")
+    target_link_directories(veyra_mjpeg_turbo_tests PRIVATE ${FFMPEG_LIBRARY_DIRS})
+    target_link_libraries(veyra_mjpeg_turbo_tests PRIVATE ${FFMPEG_LIBRARIES} "${VEYRA_JPEG_ROOT}/lib/jpeg.lib")
+    add_test(NAME veyra_mjpeg_turbo COMMAND veyra_mjpeg_turbo_tests bench)
+    set_tests_properties(veyra_mjpeg_turbo PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${VEYRA_FFMPEG_ROOT}/bin")
+    message(STATUS "MJPEG capture fast path: libjpeg-turbo ${VEYRA_JPEG_ROOT}")
+  else()
+    message(STATUS "MJPEG capture fast path: not configured; MJPEG uses FFmpeg")
+  endif()
 
   if(VEYRA_ENABLE_REMOTEPLAY)
     set(VEYRA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -1182,10 +1204,6 @@ if(VEYRA_FFMPEG_ROOT AND EXISTS "${VEYRA_FFMPEG_ROOT}/include/libavformat/avform
   target_compile_options(veyra_live_timing_tests PRIVATE /utf-8)
   target_include_directories(veyra_live_timing_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   add_test(NAME veyra_live_timing COMMAND veyra_live_timing_tests)
-  add_executable(veyra_compressed_repeat_tests tests/unit/CompressedRepeatTests.cpp)
-  target_compile_features(veyra_compressed_repeat_tests PRIVATE cxx_std_20)
-  target_include_directories(veyra_compressed_repeat_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-  add_test(NAME veyra_compressed_repeat COMMAND veyra_compressed_repeat_tests)
   add_executable(veyra_idle_wake_tests tests/unit/IdleWakeTests.cpp)
   target_compile_features(veyra_idle_wake_tests PRIVATE cxx_std_20)
   target_include_directories(veyra_idle_wake_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

@@ -21,6 +21,7 @@ extern "C" {
 #include "veyra/pipeline/FramePacket.h"
 #include "veyra/pipeline/ColorMetadata.h"
 #include "veyra/source/CaptureColorOverride.h"
+#include "veyra/source/MjpegTurboDecoder.h"
 
 namespace veyra::source {
 
@@ -84,6 +85,14 @@ struct CaptureCompressedDecoder::Impl {
     std::string error;
     uint64_t frames = 0, failures = 0, fallbacks = 0;
     double decodeMs = 0, convertMs = 0;
+    // MJPEG capture through libjpeg-turbo (MjpegTurboDecoder.h). FFmpeg decodes
+    // the first picture, whose frame properties every fast picture repeats, and
+    // any payload the fast path refuses.
+    static constexpr unsigned kTurboMaxRefusals = 3;
+    MjpegTurboDecoder turbo;
+    AVFrame* turboProperties = nullptr;
+    bool turboEnabled = false, turboLogged = false;
+    unsigned turboRefusals = 0;
 
     ~Impl() { close(); }
 
@@ -122,9 +131,37 @@ struct CaptureCompressedDecoder::Impl {
             }
         }
         pipeline::sampleCaptureUploadProxy(*target, frame.data[0], size_t(frame.linesize[0]), false);
-        if (pipeline::mjpegPhaseEnabled())
-            if (auto* upload = pipeline::captureUploadFrame(target))
-                pipeline::lumaBlockSums(frame.data[0], size_t(frame.linesize[0]), width, height, upload->blockSums);
+        return true;
+    }
+
+    bool decodeTurbo(const uint8_t* data, size_t bytes, int64_t pts100ns, AVFrame* target)
+    {
+        if (!turboEnabled || !turboProperties || target->format != AV_PIX_FMT_NV12 ||
+            target->width != int(width) || target->height != int(height)) return false;
+        auto* upload = pipeline::captureUploadFrame(target);
+        const auto result = turbo.decode(data, bytes, width, height,
+            {target->data[0], target->linesize[0], target->data[1], target->linesize[1]},
+            [](void* context, const uint8_t* luma, size_t pitch, unsigned firstRow, unsigned rows) {
+                if (context) pipeline::sampleCaptureUploadProxyRows(*static_cast<pipeline::CaptureUploadFrame*>(context), luma, pitch, firstRow, rows);
+            }, upload);
+        if (result != MjpegTurboDecoder::Result::Decoded) {
+            // A stream this path cannot take must not pay for two decodes per picture.
+            if (++turboRefusals >= kTurboMaxRefusals) {
+                turboEnabled = false;
+                log::warn("capture-decode", std::format("libjpeg-turbo refused {} pictures in a row ({}); MJPEG stays on the FFmpeg decoder",
+                    turboRefusals, result == MjpegTurboDecoder::Result::Damaged ? "damaged" : "unsupported"));
+            }
+            return false;
+        }
+        turboRefusals = 0;
+        if (upload) upload->proxyValid = true;
+        copyFrameProperties(*turboProperties, target, true);
+        target->pts = target->best_effort_timestamp = pts100ns;
+        if (!turboLogged) {
+            turboLogged = true;
+            log::info("capture-decode", std::format("MJPEG fast path active: libjpeg-turbo {}x{} {} restartInterval={} bytes={} (decodeMs now includes the NV12 write; VEYRA_MJPEG_TURBO=0 disables)",
+                width, height, turbo.info().is422 ? "4:2:2" : "4:2:0", turbo.info().restartInterval, bytes));
+        }
         return true;
     }
 
@@ -146,6 +183,9 @@ struct CaptureCompressedDecoder::Impl {
     {
         if (sws) { sws_freeContext(sws); sws = nullptr; }
         if (parameters) { avcodec_parameters_free(&parameters); parameters = nullptr; }
+        av_frame_free(&turboProperties);
+        turboEnabled = turboLogged = false;
+        turboRefusals = 0;
         decoder.close();
         codec = CaptureCodec::None;
         width = height = 0;
@@ -214,7 +254,12 @@ struct CaptureCompressedDecoder::Impl {
             target->format=AV_PIX_FMT_NV12;target->width=outputWidth;target->height=outputHeight;
             if(av_frame_get_buffer(target,32)<0){error="native-size stream output allocation failed";++failures;return false;}
         }
-        if (planarToNv12(frame, target)) { copyFrameProperties(frame, target, true); return true; }
+        if (planarToNv12(frame, target)) {
+            copyFrameProperties(frame, target, true);
+            if (turboEnabled && !turboProperties && (turboProperties = av_frame_alloc()) != nullptr)
+                copyFrameProperties(frame, turboProperties, true);
+            return true;
+        }
         // swscale cannot supply the analysis pixels of an upload-backed target.
         pipeline::useCaptureUploadCpuPlanes(*target);
         sws = sws_getCachedContext(sws, frame.width, frame.height, sourceFormat,
@@ -305,6 +350,9 @@ bool CaptureCompressedDecoder::open(CaptureCodec codec, unsigned width, unsigned
         p.close();
         return false;
     }
+    wchar_t turboSetting[2]{};
+    p.turboEnabled = codec == CaptureCodec::Mjpeg && MjpegTurboDecoder::available() &&
+        !(GetEnvironmentVariableW(L"VEYRA_MJPEG_TURBO", turboSetting, 2) == 1 && turboSetting[0] == L'0');
     log::info("capture-decode", std::format(
         "compressed decoder opened codec={} {}x{} backend={} extradataBytes={}",
         captureCodecKey(codec), width, height, backendName(), extradataBytes));
@@ -332,6 +380,14 @@ bool CaptureCompressedDecoder::decode(const uint8_t* data, size_t bytes, int64_t
         const double ms = std::chrono::duration<double, std::milli>(to - from).count();
         value = value > 0 ? value * 0.95 + ms * 0.05 : ms;
     };
+    if (!receiveOnly && p.decodeTurbo(data, bytes, pts100ns, nv12Target)) {
+        average(p.decodeMs, started, std::chrono::steady_clock::now());
+        p.convertMs = 0;
+        *out = nv12Target;
+        ++p.frames;
+        p.error.clear();
+        return true;
+    }
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (!receiveOnly) {
             AVPacket* packet = av_packet_alloc();
