@@ -46,7 +46,7 @@ Karte passende Eingang gewählt.
 - Neues Datenverzeichnis, oder eines ohne den Eintrag `captureRecipe`: einmal beim Programmstart.
 - Bei jedem neuen Start der Capture-Karte. Nicht bei einer laufenden Sitzung (anderes Format) und
   nicht beim automatischen Neuverbinden nach einem GPU-Fehler, das die Bildgenerierung abschaltet.
-- „Schnell · weniger Körnung“ ist dasselbe plus `captureDeblock` mit Stärke 0,5.
+- „Schnell · weniger Körnung“ ist dasselbe plus `captureDeblock` mit Stärke 0,7.
 
 Einstellungen liegen in `chain-session.v1` (Effektkette) und `qml-preferences.v1.json` (Rest);
 das Rezept schreibt beide. Erster Start: genau eine Karte (Webcams zählen nicht) und 1080p mit 60 FPS werden gewählt,
