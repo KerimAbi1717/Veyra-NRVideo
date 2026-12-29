@@ -1,7 +1,8 @@
 // Design tokens, transcribed from the approved prototype's app.css.
 //
 // Three palettes under 设置 → 外观 → 界面配色:
-//   * "classic" (default): the approved black-grey design, values preserved verbatim;
+//   * "classic" (default): Kerim edition (2026-12-28), night petrol with an aqua accent.
+//                Upstream black-grey values are in the original folder;
 //   * "light":   a calm, low-glare studio alabaster/paper theme with deep slate ink
 //                and dedicated dithered backdrop (make-backdrop-light.py) + graphite
 //                pixel gamepad logo (make-logo-light.py);
@@ -19,20 +20,20 @@ QtObject {
     readonly property bool dark: !light
 
     // --- surfaces (app.css .vy) -------------------------------------------
-    readonly property color card: light ? "#FFFFFF" : dusk ? "#161425" : "#131317"
-    readonly property color card2: light ? "#F3F5F9" : dusk ? "#1C192C" : "#19191E"
-    readonly property color card3: light ? "#E5E9F0" : dusk ? "#262238" : "#24242A"
-    readonly property color popover: light ? "#FFFFFF" : dusk ? "#1D1A2D" : "#1B1B20"
-    readonly property color dialog: light ? "#FAFBFD" : dusk ? "#171526" : "#141418"
+    readonly property color card: light ? "#FFFFFF" : dusk ? "#161425" : "#0F1A22"
+    readonly property color card2: light ? "#F3F5F9" : dusk ? "#1C192C" : "#15232D"
+    readonly property color card3: light ? "#E5E9F0" : dusk ? "#262238" : "#1F313D"
+    readonly property color popover: light ? "#FFFFFF" : dusk ? "#1D1A2D" : "#13212B"
+    readonly property color dialog: light ? "#FAFBFD" : dusk ? "#171526" : "#0E1920"
     readonly property color stroke: light ? Qt.rgba(0.059, 0.090, 0.165, 0.09)
-                                  : dusk ? Qt.rgba(0.88, 0.84, 1, 0.09) : Qt.rgba(1, 1, 1, 0.07)
+                                  : dusk ? Qt.rgba(0.88, 0.84, 1, 0.09) : Qt.rgba(0.80, 0.94, 1, 0.09)
     readonly property color stroke2: light ? Qt.rgba(0.059, 0.090, 0.165, 0.15)
-                                   : dusk ? Qt.rgba(0.88, 0.84, 1, 0.16) : Qt.rgba(1, 1, 1, 0.13)
+                                   : dusk ? Qt.rgba(0.88, 0.84, 1, 0.16) : Qt.rgba(0.80, 0.94, 1, 0.16)
     // The app background: a radial gradient in the prototype, approximated here
     // with the three stops it interpolates between.
-    readonly property color bgOuter: light ? "#E7EBF2" : dusk ? "#100E1D" : "#070709"
-    readonly property color bgMid: light ? "#F1F3F7" : dusk ? "#161328" : "#0C0C10"
-    readonly property color bgInner: light ? "#F9FAFC" : dusk ? "#201B34" : "#17171C"
+    readonly property color bgOuter: light ? "#E7EBF2" : dusk ? "#100E1D" : "#050B10"
+    readonly property color bgMid: light ? "#F1F3F7" : dusk ? "#161328" : "#09131A"
+    readonly property color bgInner: light ? "#F9FAFC" : dusk ? "#201B34" : "#10222C"
     readonly property color videoBlack: "#000000"
 
     // Ink-tinted translucent overlay: replaces raw Qt.rgba(1,1,1,a) across controls
@@ -40,7 +41,7 @@ QtObject {
     function tint(a) {
         return light ? Qt.rgba(0.059, 0.090, 0.165, a)
              : dusk  ? Qt.rgba(0.92, 0.88, 1.0, a)
-                     : Qt.rgba(1, 1, 1, a)
+                     : Qt.rgba(0.86, 0.96, 1, a)
     }
 
     // Neutral surfaces some components spell out (the node canvas, pills, overlays):
@@ -54,7 +55,7 @@ QtObject {
             return Qt.rgba(Math.max(0, v - 3) / 255, Math.max(0, v - 1) / 255, Math.min(255, v + 2) / 255, alpha)
         }
         return dusk ? Qt.rgba(Math.min(255, r + 2) / 255, Math.max(0, g - 1) / 255, Math.min(255, b + 14) / 255, alpha)
-                    : Qt.rgba(r / 255, g / 255, b / 255, alpha)
+                    : Qt.rgba(Math.max(0, r - 4) / 255, Math.min(255, g + 3) / 255, Math.min(255, b + 8) / 255, alpha)
     }
 
     // --- top dock & floating playback bar tokens ----------------------------
@@ -70,10 +71,10 @@ QtObject {
     // dark halo around the outer perimeter).
     readonly property color barBg: light ? Qt.rgba(0.969, 0.976, 0.988, 0.96)
                                  : dusk ? Qt.rgba(0.094, 0.082, 0.157, 0.92)
-                                        : Qt.rgba(0.082, 0.084, 0.102, 0.92)
+                                        : Qt.rgba(0.047, 0.094, 0.122, 0.93)
     readonly property color barBorder: light ? Qt.rgba(0.835, 0.863, 0.906, 0.96)
                                      : dusk ? Qt.rgba(0.28, 0.25, 0.36, 0.94)
-                                            : Qt.rgba(0.22, 0.23, 0.27, 0.94)
+                                            : Qt.rgba(0.16, 0.27, 0.32, 0.94)
     readonly property color barPlayBg: light ? "#161922" : "#FFFFFF"
     readonly property color barPlayFg: light ? "#FFFFFF" : "#0A0A0C"
     readonly property color seekFill: light ? accent : "#FFFFFF"
@@ -97,15 +98,15 @@ QtObject {
     property string accentName: "orange"
     readonly property bool accentWhite: accentName === "white"
     readonly property color accent: accentWhite ? (light ? "#1A1E28" : dusk ? "#FFF6FB" : "#F3F3F5")
-                                  : (light ? "#E56717" : dusk ? "#F287A7" : "#FF8A3D")
+                                  : (light ? "#E56717" : dusk ? "#F287A7" : "#3FD9C4")
     readonly property color accentInk: accentWhite ? (light ? "#FFFFFF" : dusk ? "#1E0B1A" : "#0B0B0E")
-                                     : (light ? "#FFFFFF" : dusk ? "#2A0B1E" : "#1B0E04")
+                                     : (light ? "#FFFFFF" : dusk ? "#2A0B1E" : "#04201C")
     readonly property color accentSoft: accentWhite ? (light ? Qt.rgba(0.102, 0.118, 0.157, 0.10) : Qt.rgba(1, 1, 1, 0.1))
                                       : light ? Qt.rgba(0.898, 0.404, 0.090, 0.12)
-                                      : dusk ? Qt.rgba(0.949, 0.529, 0.655, 0.15) : Qt.rgba(1, 0.541, 0.239, 0.14)
+                                      : dusk ? Qt.rgba(0.949, 0.529, 0.655, 0.15) : Qt.rgba(0.247, 0.851, 0.769, 0.14)
     readonly property color accentGlow: accentWhite ? (light ? Qt.rgba(0.102, 0.118, 0.157, 0.24) : dusk ? Qt.rgba(0.96, 0.62, 0.82, 0.42) : Qt.rgba(1, 1, 1, 0.35))
                                       : light ? Qt.rgba(0.898, 0.404, 0.090, 0.30)
-                                      : dusk ? Qt.rgba(0.949, 0.529, 0.655, 0.38) : Qt.rgba(1, 0.541, 0.239, 0.35)
+                                      : dusk ? Qt.rgba(0.949, 0.529, 0.655, 0.38) : Qt.rgba(0.247, 0.851, 0.769, 0.35)
     // The sunset accent fills as a gradient (VAccentFill.qml): peach -> pink,
     // on to lilac along the seek bars.
     readonly property bool accentGradient: dusk && !accentWhite

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // VFG sees the two intact pictures. Work only on generated pixels supported
 // by fixed contours in those same pictures. Never re-use a previous HUD crop.
+// Kerim edition (2026-12-29): the detected minimap always shows one real picture. Its
+// contents and rim symbols are never warped, so roads cannot bend or overlap.
 #include "HudLockWeight.hlsli"
 #include "HudPanel.hlsli"
 Texture2D<float4> olderTex : register(t0);
@@ -167,7 +169,7 @@ void main(uint3 group : SV_GroupID, uint3 lane : SV_GroupThreadID, uint3 id : SV
                 return;
             }
         }
-        bool track = !transition && radius > 0.0 && t == 0.5;
+        const bool track = false; // was: follow the marker at the midpoint
         float2 mid = (markA+markB)*0.5;
         if (track && length(p-mid) <= radius+1.75) {
             generatedTex[p] = float4(samplePanel(newerTex,float2(p)+round(markB-mid)),generatedTex[p].a);
@@ -176,7 +178,7 @@ void main(uint3 group : SV_GroupID, uint3 lane : SV_GroupThreadID, uint3 id : SV
         bool symbol = !transition && !track && onSymbol(p,box);
         if (edge <= inset || symbol) {
             float3 hud = t >= 0.5 ? newerTex[p].rgb : olderTex[p].rgb;
-            if (panelGrid && t == 0.5 && !symbol) {
+            if (false) { // was: warp the map contents to the midpoint
                 bool interior = edge < -inset;
                 float2 d = interior ? 0.5 * panelFlow(p,box,corner) : 0.0;
                 float2 b = interior ? clipPanel(float2(p)+d,box,inset) : float2(p);

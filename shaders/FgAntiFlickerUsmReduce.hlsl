@@ -99,7 +99,9 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint gidx : SV_
             const float3 mn = min(min(min(n, s), min(w, e)), c.rgb);
             const float3 mx = max(max(max(n, s), max(w, e)), c.rgb);
             const float3 avg4 = 0.25 * (n + s + w + e);
-            outRgb = clamp(c.rgb + (usmStrength * usmGate) * (c.rgb - avg4), mn, mx);
+            // Kerim edition (2026-12-29): no sharpening. Only generated frames pass here, so
+            // sharpening them made hair alternate between crisp and soft every other frame.
+            outRgb = c.rgb;
         }
 
         scratchOut[uint2(px, py)] = float4(outRgb, c.a);

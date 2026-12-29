@@ -93,7 +93,7 @@ Item {
     }
 
     readonly property bool whiteAccent: Theme.accentWhite
-    readonly property color lineAccent: whiteAccent ? "#F3F3F5" : "#FF8A3D"
+    readonly property color lineAccent: whiteAccent ? "#F3F3F5" : "#3FD9C4"
 
     readonly property real glide: inOutQuart(at(handoffAt, total))
     readonly property real sceneAlpha: 1 - inOutSine(at(handoffAt + 60, total))
@@ -223,7 +223,7 @@ Item {
         y: intro.logoY + intro.logoH / 2 - sz / 2
         width: sz
         height: sz
-        source: intro.whiteAccent ? "intro-classic-glow-white.png" : "intro-classic-glow-amber.png"
+        source: "intro-classic-glow-white.png"
         asynchronous: true
         opacity: bloom * settle
         visible: opacity > 0.01
@@ -237,7 +237,7 @@ Item {
         y: intro.height * 0.44 - ringSize / 2
         width: ringSize
         height: ringSize
-        source: intro.whiteAccent ? "intro-classic-ring-white.png" : "intro-classic-ring-amber.png"
+        source: "intro-classic-ring-white.png"
         asynchronous: true
         opacity: intro.ms >= intro.landAt ? (1 - p) * 0.72 * (1 - intro.glide) : 0
         visible: opacity > 0.01

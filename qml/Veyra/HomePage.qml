@@ -53,7 +53,7 @@ VPage {
         parent: homeScroll.contentItem
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(root.compact ? 8 : 12, Math.round((homeScroll.height - height) / 2))
-        spacing: root.compact ? 8 : 24
+        spacing: root.compact ? 8 : 18
 
         // .home .mark: 128px wide, drop-shadow(0 0 20px rgba(255,255,255,.35)) and the
         // 4.5s "breathe" loop: at 50% the glow is 30px at .55 and the mark scales 1.02.
@@ -84,7 +84,7 @@ VPage {
                 objectName: "home-logo"
                 anchors.centerIn: parent
                 source: Theme.logoImage
-                sourceSize.width: root.compact ? 42 : 128
+                sourceSize.width: root.compact ? 42 : 84
                 fillMode: Image.PreserveAspectFit
                 opacity: root.introHold ? 0 : 1
             }
@@ -156,61 +156,206 @@ VPage {
                 Layout.alignment: Qt.AlignHCenter
                 visible: !Theme.dusk                    // the dusk wordmark says it
                 opacity: root.introHold ? 0 : 1
-                text: "Veyra NR Video"
+                text: "Veyra · Kerim"
                 color: Theme.t1
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fsH1
                 font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
             }
-            Item {
-                id: sponsorLine
-                objectName: "home-sponsor"
-                Layout.alignment: Qt.AlignHCenter
-                opacity: root.introHold ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: Theme.d(260) } }
-                implicitWidth: sponsorRow.implicitWidth
-                implicitHeight: sponsorRow.implicitHeight
-                Row {
-                    id: sponsorRow
-                    spacing: 5
+        }
+
+        // Kerim edition: one large tile starts the capture card with its last settings.
+        Rectangle {
+            id: resume
+            objectName: "home-resume"
+            Layout.alignment: Qt.AlignHCenter
+            readonly property var last: veyra.lastSource
+            // The capture card always comes first; any other source is the fallback.
+            readonly property bool capture: veyra.hasCaptureSession === true
+            readonly property bool ready: capture || last.kind !== undefined
+            readonly property var parts: capture ? String(veyra.captureSessionSummary || "").split(" · ") : []
+            readonly property string format: (parts[1] || "").replace(/\.0+ fps/, " FPS").replace(" x ", " × ")
+            readonly property bool mjpeg: capture && String(veyra.preferences.captureFormatLabel || "").indexOf("MJPEG") >= 0
+            function start() {
+                veyra.logUi("ui-source", "kerim start ready=" + ready)
+                // Unknown (older) settings are replaced by the recommended profile first.
+                if (capture && modes.mode === "") modes.apply("clean", modes.profiles.clean)
+                if (capture) veyra.resumeCaptureSession()
+                else if (ready) veyra.resumeLastSource()
+                else veyra.openCaptureDialog()
+            }
+            implicitWidth: Math.min(srcGrid.width, 692)
+            implicitHeight: root.compact ? 64 : 112
+            radius: 18
+            border.width: activeFocus ? 2 : 1
+            border.color: activeFocus || heroHover.hovered ? Theme.accent : Theme.stroke2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, heroHover.hovered ? 0.30 : 0.22) }
+                GradientStop { position: 1.0; color: Theme.tint(0.04) }
+            }
+            scale: heroTap.pressed ? 0.985 : 1
+            Behavior on scale { NumberAnimation { duration: Theme.d(300); easing.bezierCurve: Theme.spring } }
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: heroTitle.text
+            Accessible.onPressAction: start()
+            function activationKey(key) { return key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space }
+            Keys.onShortcutOverride: event => { if (activationKey(event.key)) event.accepted = true }
+            Keys.onPressed: event => {
+                if (!activationKey(event.key)) return
+                event.accepted = true
+                if (!event.isAutoRepeat) start()
+            }
+            HoverHandler { id: heroHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { id: heroTap; gesturePolicy: TapHandler.WithinBounds; onTapped: resume.start() }
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: root.compact ? 14 : 24
+                anchors.rightMargin: root.compact ? 14 : 24
+                spacing: 20
+                Rectangle {
+                    implicitWidth: root.compact ? 40 : 60; implicitHeight: implicitWidth; radius: width / 2
+                    color: Theme.accent
+                    VIcon { anchors.centerIn: parent; name: "playfill"; filled: true; size: root.compact ? 16 : 24; color: Theme.accentInk }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("本软件开源免费，如果对你有帮助，你可以 →")
-                        color: sponsorHover.hovered ? Theme.t1 : Theme.t2
+                        id: heroTitle
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: !resume.ready ? "Capture-Karte einrichten"
+                            : resume.capture ? resume.parts[0] + " starten" : "Weiter, wo du warst"
+                        color: Theme.t1
+                        font.family: Theme.fontUi
+                        font.pixelSize: root.compact ? 15 : 21
+                        font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: !resume.ready ? "Gerät und Format auswählen"
+                            : resume.capture ? ("Modus: " + modes.label(modes.mode || "clean") + "  ·  " + (resume.format || "letztes Format")) + (resume.mjpeg ? "  ·  MJPEG" : "")
+                            : resume.last.summary || ""
+                        color: Theme.t2
                         font.family: Theme.fontUi
                         font.pixelSize: Theme.fsBody
-                    }
-                    VIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "coffee"
-                        size: 14
-                        color: Theme.accent
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("请作者喝杯咖啡")
-                        color: Theme.accent
-                        font.family: Theme.fontUi
-                        font.pixelSize: Theme.fsBody
-                        font.weight: Font.Medium
-                        font.underline: sponsorHover.hovered
                     }
                 }
-                HoverHandler { id: sponsorHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        veyra.logUi("ui-sponsor", "home link")
-                        root.requestSponsor()
-                    }
+                VButton {
+                    objectName: "home-capture-format"
+                    visible: resume.capture
+                    text: "Format ändern"
+                    iconName: "sliders"
+                    tip: resume.mjpeg ? "Aktuell MJPEG. Falls deine Karte NV12 oder YUY2 anbietet, kann das die Verzögerung senken." : ""
+                    onClicked: veyra.openCaptureDialog()
                 }
             }
         }
 
-        VButton {
-            objectName: "home-playlist"
+        // Kerim edition: capture profiles for the PS5 through the capture card.
+        //   gta6   30 FPS games: the doubled 60 Hz frames become 30 real + 30 generated ones
+        //   direct 60 FPS games: every real frame, nothing generated
+        //   old    the setup this copy came with
+        // gta6 / direct skip NR and keep the 1440p super-resolution result (old shrank it back
+        // to 1080p). Nothing changes until one is picked.
+        ColumnLayout {
+            id: modes
+            visible: resume.capture
             Layout.alignment: Qt.AlignHCenter
-            text: qsTr("播放列表 · 导入文件夹"); iconName: "list"
-            onClicked: veyra.showPlaylist()
+            spacing: 6
+            // content: 5 = 60 to 30 that finds repeated frames, 6 = fixed every second frame.
+            // smooth: fills the 50 ms gap when the console game itself drops a frame (+16.7 ms).
+            // tier: 1 medium, 2 high, 3 high + medium. guard (FG anti-flicker + edge repair) stays off:
+            // it sharpened only generated frames (hair shimmer) and rewrote 205 px at both sides.
+            // nr null: keep Kerim's own NR switch.
+            // hud: the engine's fixed HUD lock. It finds the minimap frame; at 2X with the high
+            // model the map moves on its own, at 3X it shows the nearest real frame.
+            readonly property var profiles: ({
+                clean: { fg: true, mult: 2, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 2, latency: 1, flicker: false, hud: true, denoise: false, text: "2X · beste Zwischenbilder, Kartenschutz" },
+                test: { fg: true, mult: 2, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 2, latency: 1, flicker: true, hud: true, denoise: false, text: "TEST · wie flüssig, plus Flimmerschutz ohne Schärfung" },
+                triple: { fg: true, mult: 3, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 1, latency: 1, flicker: false, hud: true, denoise: false, text: "3X · 90 Bilder, Karte aus echten Bildern" },
+                gta6: { fg: true, mult: 2, content: 5, smooth: false, nr: null, out: 0, perf: true, tier: 1, latency: 1, flicker: false, hud: true, denoise: false, text: "2X · schnelle Zwischenbilder, niedrigste Verzögerung" },
+                direct: { fg: false, mult: 2, content: 0, smooth: false, nr: false, out: 0, perf: true, tier: 1, latency: 1, flicker: false, hud: false, denoise: false, text: "Alle 60 echten Bilder, scharf in 1440p, wenig Verzögerung" },
+                old: { fg: true, mult: 2, content: 6, smooth: false, nr: true, out: 1, perf: true, tier: 3, latency: 0, flicker: false, hud: false, denoise: true, text: "Deine alten Einstellungen, ohne Verbesserungen" }
+            })
+            readonly property string mode: {
+                for (const id of ["clean", "test", "triple", "gta6", "direct", "old"]) {
+                    const p = profiles[id]
+                    if (veyra.srEnabled === true && veyra.fgEnabled === p.fg && veyra.contentRate === p.content
+                        && (p.nr === null || veyra.nrAnyEnabled === p.nr) && veyra.srOutput === p.out && veyra.vfgQuality === p.tier
+                        && veyra.latencyProfile === p.latency && veyra.fgAntiFlicker === p.flicker
+                        && veyra.edgeRepair === false && veyra.fgSmooth === p.smooth
+                        && veyra.vfgPerfOptimized === p.perf && veyra.hudLock === p.hud && (!p.fg || veyra.fgMultiplier === p.mult)
+                        && veyra.videoDenoiseEnabled === p.denoise) return id
+                }
+                return ""
+            }
+            readonly property var options: [{ id: "clean", label: "GTA 6 flüssig" }, { id: "test", label: "GTA 6 Test" }, { id: "triple", label: "GTA 6 · 3X" }, { id: "gta6", label: "GTA 6 schnell" }, { id: "direct", label: "60-FPS-Spiele" }, { id: "old", label: "Wie vorher" }]
+            function label(id) {
+                for (const o of options) if (o.id === id) return o.label
+                return ""
+            }
+            function pick(id) {
+                const p = profiles[id]
+                if (!p) return
+                if (id !== mode) apply(id, p)
+                // One click is enough: choosing a mode also starts the capture card.
+                if (veyra.running !== true) resume.start()
+            }
+            function apply(id, p) {
+                veyra.logUi("ui-kerim-mode", id)
+                veyra.srEnabled = true
+                veyra.vfgPerfOptimized = p.perf
+                veyra.vfgQuality = p.tier
+                veyra.latencyProfile = p.latency // 1 = ultra low, 0 = balanced
+                if (p.fg) veyra.fgMultiplier = p.mult
+                veyra.fgEnabled = p.fg
+                veyra.contentRate = p.content
+                veyra.fgSmooth = p.smooth
+                if (p.nr !== null) veyra.nrEnabled = p.nr
+                veyra.srOutput = p.out
+                veyra.fgAntiFlicker = p.flicker
+                veyra.edgeRepair = false
+                veyra.hudLock = p.hud
+                veyra.videoDenoiseEnabled = p.denoise
+            }
+            VSeg {
+                objectName: "home-kerim-mode"
+                Layout.alignment: Qt.AlignHCenter
+                options: modes.options
+                current: modes.mode
+                onPicked: id => modes.pick(id)
+            }
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                visible: !root.compact
+                text: (modes.mode ? modes.profiles[modes.mode].text : "Alte Einstellungen gefunden, Start nimmt GTA 6 flüssig") + "  ·  Klick auf einen Modus startet direkt"
+                color: Theme.t2
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fsSmall
+            }
+            // The engine's own counter, drawn into the picture: no extra window over the video.
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 10
+                Text {
+                    text: "FPS oben rechts im Vollbild (" + (veyra.shortcuts.fullscreenStats || "F10") + ")"
+                    color: Theme.t1
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.fsBody
+                }
+                VSwitch {
+                    objectName: "home-fps"
+                    checked: veyra.preferences.fullscreenFrameStats === true
+                    onToggled: on => {
+                        if (on) veyra.setPreference("fullscreenFrameStatsCorner", 1)
+                        veyra.setPreference("fullscreenFrameStats", on)
+                    }
+                }
+            }
         }
 
         // .srcgrid: 164px cards, gap 12. Six cards since PC and Xbox streaming (1044 wide,
@@ -259,7 +404,7 @@ VPage {
                     readonly property alias card: srcCard
                     implicitWidth: srcGrid.cardWidth
                     implicitHeight: srcGrid.cardHeight
-                    VRise { page: root; target: slot; d: 2 + slot.index }
+                    VRise { page: root; target: slot; d: 3 + slot.index }
                   Rectangle {
                     id: srcCard
                     objectName: "home-source-" + modelData.act
@@ -374,76 +519,26 @@ VPage {
             }
         }
 
-        VButton {
-            objectName: "home-network"
+        Row {
             Layout.alignment: Qt.AlignHCenter
-            text: qsTr("播放地址…")
-            iconName: "cast"
-            onClicked: veyra.openNetworkDialog()
-        }
-
-        // .resume: 692 wide, an accent-tinted gradient plate, shown only when a
-        // capture session was actually used before. Nothing invented: the text is
-        // the recorded session, and the row is absent when there is none.
-        Rectangle {
-            id: resume
-            objectName: "home-resume"
-            Layout.alignment: Qt.AlignHCenter
-            // The last source actually used: capture card, PS5 or screen capture.
-            readonly property var last: veyra.lastSource
-            visible: last.kind !== undefined
-            implicitWidth: srcGrid.width
-            implicitHeight: 54
-            radius: 14
-            border.width: 1
-            border.color: Theme.stroke
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentSoft }
-                GradientStop { position: 1.0; color: Theme.tint(0.03) }
+            spacing: 10
+            VButton {
+                objectName: "home-resume-last"
+                visible: resume.capture && resume.last.kind !== undefined && resume.last.kind !== "capture"
+                text: qsTr("继续上次"); iconName: "play"
+                tip: resume.last.summary || ""
+                maxTextWidth: 220
+                onClicked: veyra.resumeLastSource()
             }
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 10
-                spacing: 14
-                Rectangle {
-                    implicitWidth: 34; implicitHeight: 34; radius: 10
-                    color: Theme.accentSoft
-                    VIcon {
-                        anchors.centerIn: parent
-                        name: resume.last.kind === "screen" ? "monitor"
-                            : resume.last.kind === "capture" ? "video"
-                            : resume.last.kind === "network" ? "cast"
-                            : "gamepad"
-                        color: Theme.accent
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Text {
-                        text: qsTr("继续上次")
-                        color: Theme.t1
-                        font.family: Theme.fontUi
-                        font.pixelSize: Theme.fsBody
-                        font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: resume.last.summary || ""
-                        color: Theme.t2
-                        font.family: Theme.fontUi
-                        font.pixelSize: 12
-                        elide: Text.ElideRight
-                    }
-                }
-                VButton {
-                    text: qsTr("开始")
-                    iconName: "play"
-                    primary: true
-                    onClicked: veyra.resumeLastSource()
-                }
+            VButton {
+                objectName: "home-network"
+                text: qsTr("播放地址…"); iconName: "cast"
+                onClicked: veyra.openNetworkDialog()
+            }
+            VButton {
+                objectName: "home-playlist"
+                text: qsTr("播放列表 · 导入文件夹"); iconName: "list"
+                onClicked: veyra.showPlaylist()
             }
         }
 
@@ -537,6 +632,52 @@ VPage {
         }
     }
 
+    Item {
+        id: sponsorLine
+        objectName: "home-sponsor"
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 24
+        visible: root.width >= 1240
+        opacity: root.introHold ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.d(260) } }
+        implicitWidth: sponsorRow.implicitWidth
+        implicitHeight: sponsorRow.implicitHeight
+        Row {
+            id: sponsorRow
+            spacing: 5
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("本软件开源免费，如果对你有帮助，你可以 →")
+                color: sponsorHover.hovered ? Theme.t1 : Theme.t2
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fsBody
+            }
+            VIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "coffee"
+                size: 14
+                color: Theme.accent
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("请作者喝杯咖啡")
+                color: Theme.accent
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fsBody
+                font.weight: Font.Medium
+                font.underline: sponsorHover.hovered
+            }
+        }
+        HoverHandler { id: sponsorHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler {
+            onTapped: {
+                veyra.logUi("ui-sponsor", "home link")
+                root.requestSponsor()
+            }
+        }
+    }
+
     Row {
         id: guideRow
         anchors.left: parent.left
@@ -575,7 +716,7 @@ VPage {
     // [data-in] entrance order from pages-a.js (the source cards rise from their delegate, --d 2-5).
     VRise { target: mark; d: 0 }
     VRise { target: hello; d: 1 }
-    VRise { target: resume; d: 6 }
+    VRise { target: resume; d: 2 }
     VRise { target: recent; d: 7 }
 
     // Custom: clearing the home page's recent list. It only drops the history (the
